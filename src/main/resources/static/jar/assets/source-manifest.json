@@ -1,0 +1,20 @@
+[
+  {
+    "file": "assets/jar-glass.png",
+    "source": "promisejar-animation.html",
+    "sha256": "3bac973e0a2393d08b62f9050188b12ee80c60804d5c241d83e3234f2f72b944",
+    "bytes": 2116812
+  },
+  {
+    "file": "assets/jar-cork.png",
+    "source": "promisejar-animation.html",
+    "sha256": "4acb6a9990fe9f178dcfcd4709583603413a1c13cb00d00e6709fb2b13b7f559",
+    "bytes": 75670
+  },
+  {
+    "file": "assets/paper-star.png",
+    "source": "promisejar-animation.html",
+    "sha256": "3db2e35ba46585461453ca7ace0a75dd5fb0740a8c3d456efb7ef1fa0a01be20",
+    "bytes": 1575842
+  }
+]

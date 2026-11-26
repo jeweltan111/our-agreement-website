@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promise Jar · 岁月航图</title>
+<style>
+:root { color-scheme: light; --ink: #193e36; --paper: #f4e7ca; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #244741; color: var(--ink); font-family: Georgia, "Songti SC", serif; }
+.map {
+  position: relative; isolation: isolate; min-height: max(100svh, 51vw);
+  overflow: hidden; display: grid; align-items: center;
+  background: radial-gradient(ellipse at 46% 34%, #fbefd5 8%, #e6c995 100%);
+}
+.map::after {
+  content: ""; position: absolute; inset: 12px; z-index: 3; pointer-events: none;
+  border: 1px solid #77583155; border-radius: 2px; box-shadow: inset 0 0 0 4px #fff6df30;
+}
+.defs { position: absolute; width: 0; height: 0; }
+.paper, .waves, .routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.paper { z-index: -1; opacity: .25; mix-blend-mode: multiply; }
+.waves { z-index: -1; opacity: .88; }
+.desktop-heading {
+  position: absolute; z-index: 2; left: 6%; top: 8%; margin: 0; pointer-events: none;
+  font-size: clamp(1.65rem, 4.3vw, 4.8rem); font-weight: normal; font-style: italic;
+  letter-spacing: -.05em; line-height: .96;
+}
+.desktop-heading span {
+  display: block; margin-top: 12px; font-size: .24em; letter-spacing: .2em;
+  font-style: normal; font-weight: bold;
+}
+.chart { position: relative; width: 100%; aspect-ratio: 16 / 8; margin-top: clamp(0px, 3vw, 46px); }
+.route { fill: none; stroke: #805132; stroke-width: 3.3; stroke-linecap: round; stroke-dasharray: 1 10; opacity: .72; }
+.mobile-route { display: none; }
+.island {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w);
+  display: block; transform: translate(-50%, -50%); border-radius: 35%; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.island::before {
+  content: ""; position: absolute; inset: 80% 13% 4% 9%;
+  border-radius: 50%; background: #335951; opacity: .36;
+  transform: rotate(-9deg); filter: blur(clamp(5px, 1vw, 15px));
+}
+.island svg {
+  position: relative; display: block; width: 100%; height: auto; overflow: visible;
+  animation: drift var(--speed) ease-in-out var(--phase) infinite alternate;
+  filter: drop-shadow(0 3px 2px #6a452a60);
+  transition: filter .2s ease;
+}
+.island:hover, .island:focus-visible { z-index: 1; }
+.island:hover svg, .island:focus-visible svg {
+  animation-play-state: paused;
+  filter: drop-shadow(0 0 8px #fff3c9) drop-shadow(0 9px 5px #68442365) brightness(1.08);
+}
+.island:focus-visible { outline: 2px dashed var(--ink); outline-offset: 6px; }
+.island:nth-of-type(1) { --x: 16%; --y: 45%; --w: 24%; --speed: 3.1s; --phase: -.6s; }
+.island:nth-of-type(2) { --x: 33%; --y: 69%; --w: 24%; --speed: 3.7s; --phase: -2s; }
+.island:nth-of-type(3) { --x: 50%; --y: 34%; --w: 25%; --speed: 3.4s; --phase: -1.2s; }
+.island:nth-of-type(4) { --x: 68%; --y: 62%; --w: 25%; --speed: 3.8s; --phase: -2.5s; }
+.island:nth-of-type(5) { --x: 84%; --y: 27%; --w: 27%; --speed: 4s; --phase: -.9s; }
+@keyframes drift { from { transform: translateY(3px); } to { transform: translateY(-10px); } }
+dialog {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none;
+  padding: 0; border: 0; margin: 0; color: var(--ink); background: #fffcf4;
+}
+dialog[open] { display: grid; place-items: center; animation: unfold .34s ease-out both; }
+dialog::backdrop { background: #1d3e36aa; }
+dialog h2 { margin: 0; font: italic normal clamp(2.75rem, 8vw, 6.25rem)/1 Georgia, serif; }
+.close {
+  position: absolute; top: max(1rem, env(safe-area-inset-top)); right: 1rem; width: 3rem; height: 3rem;
+  color: inherit; background: transparent; border: 1px solid #193e3655; border-radius: 50%; cursor: pointer;
+  font-size: 1.6rem;
+}
+.close:hover, .close:focus-visible { background: #e7d8b9; }
+@keyframes unfold { from { opacity: 0; } to { opacity: 1; } }
+dialog[open] h2 { animation: rise .34s ease-out both; }
+@keyframes rise { from { transform: translateY(12px); } to { transform: translateY(0); } }
+@media (max-width: 680px) {
+  .map { min-height: 100svh; }
+  .map::after { inset: 7px; }
+  .desktop-heading { top: 4%; left: 10%; font-size: clamp(1.9rem, 7.3vw, 3.6rem); }
+  .chart { aspect-ratio: 7 / 12; min-height: 640px; margin: 70px 0 12px; }
+  .desktop-route { display: none; }
+  .mobile-route { display: block; }
+  .island:nth-of-type(1) { --x: 35%; --y: 13%; --w: 53%; }
+  .island:nth-of-type(2) { --x: 67%; --y: 30%; --w: 52%; }
+  .island:nth-of-type(3) { --x: 33%; --y: 47%; --w: 51%; }
+  .island:nth-of-type(4) { --x: 67%; --y: 65%; --w: 52%; }
+  .island:nth-of-type(5) { --x: 46%; --y: 83%; --w: 62%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .island svg, dialog[open], dialog[open] h2 { animation: none; }
+  .island svg { transition: none; }
+}
+dialog { background: transparent; overflow: hidden; }
+dialog[open] { display: block; animation: none; }
+dialog::backdrop { background: transparent; }
+dialog[open] h2 { animation: none; }
+.room {
+ position: absolute; inset: 0; display: grid; place-items: center; overflow: auto;
+ background: radial-gradient(ellipse at 50% 42%, #fff4d9, #ebd2a5 85%);
+ text-align: center; padding: 36px 20px;
+}
+.room::before, .letter::before {
+ content: ""; position: absolute; inset: 0; pointer-events: none;
+ opacity: .22; filter: url(#grain); background: #96733c; mix-blend-mode: multiply;
+}
+.room::after { content: ""; position: absolute; inset: 15px; border: 1px solid #92713b55; pointer-events:none; }
+.room[hidden] { display: none; }
+.jar-scene { position: relative; width: min(92vw, 530px); transition: filter .7s, opacity .7s, transform .7s; }
+.room.writing .jar-scene { filter: blur(7px); opacity: .28; transform: scale(.93); pointer-events: none; }
+.era { font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; opacity: .65; margin: 0 0 14px; }
+dialog .jar-scene h2 { font: italic normal clamp(2.7rem,6vw,4rem)/1.1 Georgia,serif; }
+.jar-art { position: relative; margin: 0 auto; width: min(80vw, 365px); aspect-ratio: 1; }
+.jar-art img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 22px 18px #53674730); animation: jar-drift 5s ease-in-out infinite alternate; }
+.star-hit {
+ position: absolute; inset: 45% 32% 26%; border: 0; background: transparent;
+ border-radius: 50%; cursor: pointer; color: #fff6bd;
+ animation: jar-drift 5s ease-in-out infinite alternate;
+}
+.star-hit::before {
+ content: ""; position: absolute; inset: 4%; border-radius: 50%;
+ background: radial-gradient(circle,#fffde9a0 0,#ffe8a64a 28%,#ffd36b00 69%);
+ filter: blur(8px); animation: starlight 2.4s ease-in-out infinite alternate;
+}
+
+.star-hit:hover::before { transform: scale(1.3); }
+.star-hit:focus-visible { outline: 2px dashed #a37932; outline-offset: 4px; }
+.hint { font-size: .9rem; letter-spacing: .14em; margin: 0; opacity: .78; }
+.close { z-index: 8; }
+.close[hidden] { display:none; }
+.surf { position: fixed; inset: 0; width:100%;height:100%; z-index:6;pointer-events:none; }
+.surf[hidden] { display: none; }
+.letter {
+ position: relative; width: min(90vw, 660px); margin: auto; color: #3e4434; text-align: left;
+ padding: clamp(24px,5vw,54px); background: #f7e8c8;
+ box-shadow: 0 26px 90px #4a44284d, inset 0 0 55px #ad7f3130;
+ border: 1px solid #b99a654a; border-radius: 3px 13px 7px 3px;
+ transform-origin: center; animation: paper-open .7s cubic-bezier(.2,.7,.2,1) both;
+}
+.letter[hidden] { display:none; }
+.letter-wrap { position:absolute;inset:0;z-index:7;display:grid;align-items:center;padding:70px 0 25px;overflow:auto;perspective:1400px; }
+.letter-wrap[hidden] { display:none; }
+.letter h3 { position:relative;font-weight:normal;font-size:1.6rem;margin:0 0 10px; }
+.letter .letter-era { position:relative;font-size:.8rem;letter-spacing:.12em;color:#81724e;margin:0 0 30px; }
+.letter label { position: relative;display:block;font-size:.9rem;margin-bottom:10px; }
+.letter textarea {
+ position:relative;display:block;width:100%;min-height:210px;resize:vertical;border:0;
+ border-radius:0;color:#394534;background:repeating-linear-gradient(transparent 0 33px,#b6986145 33px 34px);
+ font:1.05rem/34px Georgia,"Songti SC",serif;padding:0 4px;outline-offset:5px;
+}
+.letter textarea:focus-visible { outline:1px solid #997841; }
+.letter-actions { position:relative;display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:26px;flex-wrap:wrap; }
+.letter button { font:inherit;cursor:pointer;padding:10px 18px;border:1px solid #54705f;border-radius:3px;background:#254d41;color:#fff1cc; }
+.letter button.secondary { background:transparent;color:#45604c;border-color:#8a79534d; }
+.save-status { position:relative;display:block;min-height:1.4em;margin-top:16px;font-size:.83rem;color:#6c623e; }
+@keyframes jar-drift { from { transform:translateY(2px) rotate(-1deg); } to { transform:translateY(-6px) rotate(1deg); } }
+@keyframes starlight { from { opacity:.5;transform:scale(.9); } to { opacity:1;transform:scale(1.13); } }
+@keyframes paper-open { from { opacity:0;transform:rotateX(-75deg) scaleY(.3) scaleX(.86); } 55% { opacity:1; } to { opacity:1;transform:rotateX(0) scale(1); } }
+@media(max-width:680px) { .jar-art { width:min(88vw,360px); } .room{padding:60px 14px 24px;} .letter textarea{min-height:170px;} }
+@media(prefers-reduced-motion:reduce) { .jar-art img,.star-hit,.star-hit::before,.letter { animation:none; } .room.writing .jar-scene{transition:none;} }
+
+</style>
+<link rel="stylesheet" href="jar-animation.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<header class="account-bar">
+  <span class="account-name">正在确认登录状态……</span>
+  <a href="/">主菜单</a>
+  <button class="import-wishes" type="button" disabled>导入旧愿望</button>
+  <input class="import-file" type="file" accept="application/json,.json" aria-label="选择旧愿望导出文件" hidden>
+  <button class="account-logout" type="button" disabled>退出登录</button>
+  <span class="account-status" role="status" aria-live="polite"></span>
+</header>
+<div class="app-loading" role="status">正在打开你的岁月航图……</div>
+<main class="map" aria-label="年代岛地图">
+  <svg class="defs" aria-hidden="true">
+    <defs>
+      <image id="paint" width="1100" height="1430" href="assets/islands.webp"/>
+      <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="4" stitchTiles="stitch"/></filter>
+      <clipPath id="sea-cut"><path d="M4 311C42 333 63 365 87 425C110 475 100 551 102 643C102 710 145 765 228 816C261 847 200 888 219 932C271 962 327 987 338 1032C305 1090 297 1142 323 1209C334 1284 475 1332 564 1370C623 1392 736 1400 770 1428H4Z"/></clipPath>
+    </defs>
+  </svg>
+  <svg class="paper" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  <svg class="waves" viewBox="0 0 1100 1430" preserveAspectRatio="none" aria-hidden="true">
+    <use href="#paint" clip-path="url(#sea-cut)"/>
+  </svg>
+  <h1 class="desktop-heading">Promise Jar<span>岁月航图</span></h1>
+  <div class="chart">
+    <svg class="routes desktop-route" viewBox="0 0 1600 800" preserveAspectRatio="none" aria-hidden="true">
+      <path class="route" d="M256 360C270 540 384 565 528 552S651 327 800 272 937 536 1088 496 1194 256 1344 216"/>
+      <g fill="none" stroke="#8f7046" opacity=".32" transform="translate(1410 648)">
+        <circle r="56"/><circle r="41"/><path d="M-83 0H83M0-83V83M-40-40L40 40M-40 40L40-40M0-70L10-10L70 0L10 10L0 70L-10 10L-70 0L-10-10Z"/>
+      </g>
+    </svg>
+    <svg class="routes mobile-route" viewBox="0 0 700 1200" preserveAspectRatio="none" aria-hidden="true">
+      <path class="route" d="M245 156C248 267 483 226 469 360S216 434 231 564 480 660 469 780 313 863 322 996"/>
+    </svg>
+    <a class="island" href="#island-10s" aria-label="打开 My 10s">
+  <svg viewBox="100 12 444 284" aria-hidden="true">
+    <defs><clipPath id="cut-10s"><path d="M111 161 134 143 149 129 155 121 169 115 174 104 183 98 195 99 198 88 205 80 215 77 224 81 230 89 241 83 253 87 264 92 270 85 266 78 265 69 270 61 280 55 290 55 298 59 301 67 301 75 307 76 335 40 377 17 396 32 408 57 421 69 431 73 446 74 451 70 459 73 463 85 473 91 485 92 493 95 502 98 527 105 536 117 531 130 522 143 514 149 507 146 501 153 505 164 501 173 496 180 493 193 486 204 478 205 472 218 465 219 462 212 452 220 442 214 431 215 424 221 416 225 405 234 393 237 383 234 375 229 365 238 354 243 341 245 329 242 319 239 310 251 297 257 287 267 281 282 274 287 266 281 260 272 252 269 250 263 241 264 235 259 234 247 227 243 220 228 211 219 207 210 198 210 190 212 183 208 176 207 168 201 158 205 148 203 143 196 134 197 124 192 118 183 114 176Z"/></clipPath></defs>
+    <use href="#paint" clip-path="url(#cut-10s)"/>
+  </svg>
+</a>
+<a class="island" href="#island-20s" aria-label="打开 My 20s">
+  <svg viewBox="450 180 530 343" aria-hidden="true">
+    <defs><clipPath id="cut-20s"><path d="M461 347 487 328 523 317 553 299 585 280 621 289 642 300 653 296 663 297 660 286 663 278 670 274 679 273 685 280 689 290 698 290 699 276 693 268 691 258 696 251 703 247 710 246 718 243 726 244 733 250 738 259 738 270 733 276 729 277 728 283 739 280 745 272 773 249 793 222 824 191 837 186 849 204 858 226 877 249 891 250 909 263 928 275 945 301 952 329 967 348 968 359 961 367 955 376 954 388 947 394 938 397 932 406 923 410 913 416 902 421 890 419 883 424 877 431 875 440 867 444 859 442 851 450 844 450 837 465 829 469 824 466 817 474 807 477 799 485 793 486 784 480 778 472 768 468 760 473 751 472 745 467 738 478 731 478 723 488 712 486 705 498 694 499 687 508 678 511 673 515 666 509 663 502 655 500 647 489 638 486 632 479 622 480 612 474 605 476 599 472 597 466 591 461 588 448 582 438 574 431 567 433 560 428 554 434 545 437 537 430 530 425 527 418 522 414 514 417 511 424 504 423 500 416 498 404 492 399 486 399 481 389 475 382 466 379 460 373 459 365Z"/></clipPath></defs>
+    <use href="#paint" clip-path="url(#cut-20s)"/>
+  </svg>
+</a>
+<a class="island" href="#island-30s" aria-label="打开 My 30s">
+  <svg viewBox="98 474 495 307" aria-hidden="true">
+    <defs><clipPath id="cut-30s"><path d="M106 609 118 586 143 568 157 545 172 548 192 524 212 526 241 512 265 489 284 478 299 493 312 517 334 526 354 545 381 552 413 559 423 571 431 573 432 563 428 558 428 548 431 542 438 537 446 537 452 542 455 549 452 557 446 563 445 577 457 580 464 583 465 580 460 576 459 568 464 561 473 558 479 563 483 570 480 577 475 581 476 590 487 594 496 600 517 600 534 599 552 599 566 605 582 619 578 630 572 635 568 646 561 650 554 654 550 664 542 668 534 666 527 674 516 675 506 683 497 686 490 685 480 693 469 696 462 689 456 696 447 695 441 686 429 688 420 686 413 695 405 699 396 704 390 710 380 714 371 712 365 719 361 730 352 737 344 745 331 741 322 736 316 744 310 752 306 764 299 770 295 767 290 756 282 748 269 744 259 736 248 734 242 726 233 722 223 724 215 722 210 715 199 709 194 701 185 696 180 684 173 679 165 684 158 681 149 670 144 660 139 650 129 645 124 651 117 648 109 640 106 630Z"/></clipPath></defs>
+    <use href="#paint" clip-path="url(#cut-30s)"/>
+  </svg>
+</a>
+<a class="island" href="#island-40s" aria-label="打开 My 40s">
+  <svg viewBox="420 688 550 314" aria-hidden="true">
+    <defs><clipPath id="cut-40s"><path d="M429 859 445 843 472 835 496 815 519 795 535 783 560 779 580 766 609 754 631 748 658 748 674 745 678 735 690 730 701 722 710 719 719 704 727 697 735 703 741 710 753 716 765 718 776 725 786 726 797 730 804 739 812 751 824 758 851 746 877 749 893 765 901 785 919 788 936 801 952 811 957 825 952 834 946 843 941 848 934 852 932 861 925 870 921 879 917 883 911 883 902 887 895 900 889 902 885 912 878 918 870 920 862 920 855 916 847 910 839 917 833 919 825 915 818 908 812 909 805 918 797 925 793 934 787 939 784 946 776 955 768 953 764 962 756 969 749 966 743 959 738 945 731 945 726 938 717 939 707 948 700 947 695 953 687 955 681 962 675 963 665 971 658 975 650 986 641 991 636 987 630 975 628 965 618 959 612 948 603 945 598 941 591 931 584 928 578 932 568 931 560 925 553 925 548 918 539 917 534 911 527 906 521 908 514 905 510 906 504 916 496 928 490 930 485 925 483 913 477 903 471 899 466 902 457 896 452 895 447 889 440 891 436 887 435 878 429 873 429 862Z"/></clipPath></defs>
+    <use href="#paint" clip-path="url(#cut-40s)"/>
+  </svg>
+</a>
+<a class="island" href="#island-50s" aria-label="打开 My 50s">
+  <svg viewBox="340 1003 667 346" aria-hidden="true">
+    <defs><clipPath id="cut-50s"><path d="M350 1161 370 1140 402 1134 422 1119 451 1109 474 1118 487 1115 502 1117 515 1113 531 1114 557 1100 582 1103 609 1084 635 1089 660 1074 684 1061 711 1052 740 1038 775 1012 790 1010 808 1031 825 1046 837 1070 859 1071 880 1069 898 1083 912 1108 926 1126 933 1142 962 1136 981 1140 996 1156 997 1163 989 1175 983 1179 980 1191 975 1198 967 1203 955 1202 949 1209 948 1220 939 1227 928 1236 921 1235 918 1229 909 1228 900 1218 896 1209 886 1210 880 1219 875 1228 873 1238 867 1244 864 1249 853 1249 847 1258 835 1261 826 1268 815 1266 805 1269 796 1276 786 1275 777 1272 768 1269 761 1273 751 1272 745 1269 738 1279 730 1280 721 1277 715 1266 708 1268 702 1278 694 1279 690 1287 678 1292 673 1299 662 1300 653 1307 643 1310 635 1319 626 1324 619 1326 614 1334 606 1336 599 1328 594 1318 586 1312 583 1303 578 1296 572 1296 563 1301 555 1300 551 1292 544 1288 537 1280 530 1281 523 1274 513 1274 506 1269 501 1271 492 1267 485 1271 476 1267 468 1264 461 1258 454 1252 448 1241 441 1241 434 1233 431 1222 424 1222 418 1225 413 1217 409 1208 402 1206 397 1212 387 1210 382 1204 375 1204 367 1198 362 1193 363 1184 356 1180 351 1176 350 1167Z"/></clipPath></defs>
+    <use href="#paint" clip-path="url(#cut-50s)"/>
+  </svg>
+</a>
+  </div>
+</main>
+<dialog aria-labelledby="island-title">
+  <section class="room" hidden>
+    <div class="jar-scene">
+      <p class="era"></p>
+      <h2 id="island-title">Promise Jar</h2>
+      <div class="jar-art" aria-label="高清玻璃愿望罐">
+        <img class="jar-layer jar-body-layer" src="assets/jar-glass.png" alt="玻璃瓶身">
+        <img class="jar-cork-layer" src="assets/jar-cork.png" alt="木塞">
+        <div class="stored-stars" aria-label="已经珍藏的愿望星星"></div>
+        <div class="star-wrap" aria-hidden="true">
+          <img class="star" src="assets/paper-star.png" alt="">
+          <img class="star-lens" src="assets/paper-star.png" alt="">
+          <img class="star-glint" src="assets/paper-star.png" alt="">
+        </div>
+        <div class="glass-sheen" aria-hidden="true"></div>
+        <img class="jar-layer jar-mouth-layer" src="assets/jar-glass.png" alt="玻璃瓶口">
+        <button class="star-hit" type="button" aria-label="点击许愿星，展开愿望信纸"></button>
+      </div>
+      <p class="hint" role="status" aria-live="polite">轻触星光，把愿望写成一封信</p>
+      <p class="wish-count">已珍藏 0 个愿望</p>
+    </div>
+    <div class="letter-wrap" hidden>
+      <form class="letter" aria-label="愿望信纸">
+        <p class="letter-era"></p>
+        <h3>写给未来的愿望</h3>
+        <label for="wish-title">愿望标题</label>
+        <input id="wish-title" class="wish-title-input" maxlength="60" placeholder="给这颗星星起个名字（可选）" autocomplete="off">
+        <label for="wish">愿岁月替我珍藏……</label>
+        <textarea id="wish" maxlength="5000" placeholder="在这里写下你的愿望……"></textarea>
+        <div class="letter-actions">
+          <button class="secondary fold-paper" type="button">折起信纸</button>
+          <button id="saveWishBtn" type="button">珍藏这个愿望</button>
+        </div>
+        <output class="save-status" aria-live="polite"></output>
+      </form>
+    </div>
+    <aside class="wish-peek" id="wish-peek" aria-labelledby="peek-title" hidden>
+      <span class="peek-star-icon" aria-hidden="true">✦</span>
+      <button class="peek-close" type="button" aria-label="收起愿望卡片">×</button>
+      <p class="peek-kicker">这颗星星里，藏着一个愿望</p>
+      <h3 id="peek-title"></h3>
+      <time class="peek-time"></time>
+      <button class="open-memory" type="button">打开回顾 <span aria-hidden="true">↗</span></button>
+    </aside>
+    <div class="memory-wrap" hidden>
+      <article class="letter memory-letter" aria-labelledby="memory-title" tabindex="-1">
+        <p class="memory-era letter-era"></p>
+        <p class="memory-kicker">✦ 曾经认真许下的愿望</p>
+        <h3 id="memory-title"></h3>
+        <time class="memory-time"></time>
+        <div class="memory-content"></div>
+        <div class="memory-actions"><button class="close-memory" type="button">折好，放回罐中</button></div>
+      </article>
+    </div>
+  </section>
+  <canvas class="surf" aria-hidden="true"></canvas>
+  <div class="starlight-cloud" aria-hidden="true"></div>
+  <img class="paper-star-flight" aria-hidden="true" src="assets/paper-star.png" hidden>
+  <button class="close" type="button" aria-label="返回岁月航图" hidden>×</button>
+</dialog>
+
+<script src="wish-store.js"></script>
+<script src="account-api.js"></script>
+<script src="promisejar.js"></script>
+</body>
+</html>

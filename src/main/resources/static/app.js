@@ -318,7 +318,11 @@ loginForm.onsubmit = async function (e) {
             return;
         }
 
-        console.log("登录成功：", data);
+        try { localStorage.setItem('promisejar.session-event',JSON.stringify({userId:data.id,at:Date.now()})); } catch {}
+        if (new URLSearchParams(location.search).get('next') === 'jar') {
+            location.assign('/jar/');
+            return;
+        }
 
         document
             .getElementById("currentNickname")
@@ -365,6 +369,7 @@ document
 
             if (response.ok) {
 
+                try { localStorage.setItem('promisejar.session-event',JSON.stringify({userId:null,at:Date.now()})); } catch {}
                 showToast("已经退出登录");
 
                 setTimeout(() => {
@@ -1058,14 +1063,7 @@ document
 // 页面加载先问一下 /me
 // =====================================================
 
-document.addEventListener(
-    "DOMContentLoaded",
-    () => {
 
-        checkLogin();
-
-    }
-);
 // =====================================================
 // 我的约定对象
 // =====================================================
@@ -1649,3 +1647,13 @@ function playAboutAnimation() {
     });
 
 }
+// Return to the account jar after login without accepting arbitrary redirect URLs.
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = await checkLogin();
+    if (new URLSearchParams(location.search).get('next') === 'jar') {
+        if (user) location.replace('/jar/');
+        else showScreen('screen-auth');
+    } else if (user) {
+        showScreen('screen-menu');
+    }
+});

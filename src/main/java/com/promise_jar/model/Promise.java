@@ -5,9 +5,11 @@ import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
-@Table(name = "promises")
+@Table(name = "promises", uniqueConstraints = @UniqueConstraint(
+        name = "uk_promise_creator_request", columnNames = {"creator_id", "client_request_id"}))
 public class Promise {
 
     @Id
@@ -18,6 +20,25 @@ public class Promise {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Column(name = "era_key", length = 8)
+    private String eraKey;
+
+    @Column(name = "client_request_id", length = 64)
+    private String clientRequestId;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean imported;
+    private Instant originalCreatedAt;
+
+    public String getEraKey() { return eraKey; }
+    public void setEraKey(String eraKey) { this.eraKey = eraKey; }
+    public String getClientRequestId() { return clientRequestId; }
+    public void setClientRequestId(String clientRequestId) { this.clientRequestId = clientRequestId; }
+    public boolean isImported() { return imported; }
+    public void setImported(boolean imported) { this.imported = imported; }
+    public Instant getOriginalCreatedAt() { return originalCreatedAt; }
+    public void setOriginalCreatedAt(Instant value) { this.originalCreatedAt = value; }
 
     private String location;
 

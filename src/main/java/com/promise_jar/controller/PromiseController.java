@@ -7,6 +7,8 @@ import com.promise_jar.repository.PromiseRepository;
 import com.promise_jar.repository.UserRepository;
 
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +25,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("/api/promises")
 public class PromiseController {
+
+  private static final Set<String> ERAS = Set.of("10s", "20s", "30s", "40s", "50s");
 
   private final PromiseRepository promiseRepository;
   private final UserRepository userRepository;
@@ -37,6 +42,7 @@ public class PromiseController {
   @Operation(summary = "获取我的所有约定", description = "根据当前登录用户获取属于自己的全部约定")
   @GetMapping
   public ResponseEntity<List<Promise>> getAllPromises(
+      @RequestParam(required = false) String eraKey,
       HttpSession session) {
 
     Long userId = (Long) session.getAttribute("USER_ID");
@@ -47,8 +53,12 @@ public class PromiseController {
           .build();
     }
 
-    List<Promise> promises = promiseRepository
-        .findByCreatorId(userId);
+    if (eraKey != null && !ERAS.contains(eraKey)) {
+      return ResponseEntity.badRequest().build();
+    }
+    List<Promise> promises = eraKey == null
+        ? promiseRepository.findByCreatorId(userId)
+        : promiseRepository.findByCreatorIdAndEraKeyOrderByCreatedAtAscIdAsc(userId, eraKey);
 
     return ResponseEntity.ok(promises);
   }
@@ -77,7 +87,7 @@ public class PromiseController {
   @Operation(summary = "创建约定", description = "创建一个新的约定，并自动绑定当前登录用户")
   @PostMapping
   public ResponseEntity<Promise> createPromise(
-      @RequestBody Promise promise,
+      @Valid @RequestBody CreatePromiseRequest request,
       HttpSession session) {
 
     Long userId = (Long) session.getAttribute("USER_ID");
@@ -97,6 +107,20 @@ public class PromiseController {
           .build();
     }
 
+    if (request.clientRequestId() != null) {
+      var previous = promiseRepository.findByCreatorIdAndClientRequestId(userId, request.clientRequestId());
+      if (previous.isPresent()) return ResponseEntity.ok(previous.get());
+    }
+
+    Promise promise = new Promise();
+    promise.setTitle(request.title().trim());
+    promise.setDescription(request.description());
+    promise.setLocation(request.location());
+    promise.setPromiseDate(request.promiseDate());
+    promise.setEraKey(request.eraKey());
+    promise.setClientRequestId(request.clientRequestId());
+    promise.setImported(Boolean.TRUE.equals(request.imported()));
+    if (promise.isImported()) promise.setOriginalCreatedAt(request.originalCreatedAt());
     promise.setCreator(user);
     promise.setCreatedAt(LocalDateTime.now());
 
@@ -104,8 +128,16 @@ public class PromiseController {
       promise.setStatus(PromiseStatus.ACTIVE);
     }
 
-    Promise savedPromise = promiseRepository.save(promise);
-    return ResponseEntity.status(HttpStatus.CREATED).body(savedPromise);
+    try {
+      Promise savedPromise = promiseRepository.save(promise);
+      return ResponseEntity.status(HttpStatus.CREATED).body(savedPromise);
+    } catch (DataIntegrityViolationException duplicate) {
+      if (request.clientRequestId() != null) {
+        var previous = promiseRepository.findByCreatorIdAndClientRequestId(userId, request.clientRequestId());
+        if (previous.isPresent()) return ResponseEntity.ok(previous.get());
+      }
+      throw duplicate;
+    }
   }
 
   @Operation(summary = "修改约定", description = "修改当前登录用户拥有的约定")
@@ -123,6 +155,10 @@ public class PromiseController {
           .build();
     }
 
+    if (newPromise.getEraKey() != null && !ERAS.contains(newPromise.getEraKey())) {
+      return ResponseEntity.badRequest().build();
+    }
+
     return promiseRepository.findById(id)
         .filter(promise -> promise.getCreator() != null
             && promise.getCreator().getId().equals(userId))
@@ -131,6 +167,7 @@ public class PromiseController {
           existingPromise.setDescription(newPromise.getDescription());
           existingPromise.setLocation(newPromise.getLocation());
           existingPromise.setPromiseDate(newPromise.getPromiseDate());
+          if (newPromise.getEraKey() != null) existingPromise.setEraKey(newPromise.getEraKey());
 
           if (newPromise.getStatus() != null) {
             existingPromise.setStatus(newPromise.getStatus());

@@ -4,6 +4,7 @@ import com.promise_jar.model.User;
 import com.promise_jar.repository.UserRepository;
 
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -79,6 +80,7 @@ public class AuthController {
         @PostMapping("/login")
         public ResponseEntity<?> login(
                         @RequestBody Map<String, String> request,
+                        HttpServletRequest servletRequest,
                         HttpSession session) {
 
                 String username = request.get("username");
@@ -105,6 +107,7 @@ public class AuthController {
                                         .body("用户名或密码错误");
                 }
 
+                servletRequest.changeSessionId();
                 session.setAttribute(
                                 "USER_ID",
                                 user.getId());

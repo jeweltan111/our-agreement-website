@@ -1,0 +1,12 @@
+.account-bar { position:relative; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:14px 5%; color:#234f40; background:#f6e8c7; border-bottom:1px solid #90784b55; font-size:1rem; }
+.account-bar a { color:inherit; text-decoration:none; padding:7px 0; }
+.account-name { margin-right:auto; }
+.account-bar button { border:1px solid #58745c; border-radius:4px; padding:8px 12px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.account-bar button:disabled { opacity:.5; cursor:wait; }
+.account-status { flex-basis:100%; font-size:.9rem; line-height:1.5; }
+.account-status:empty { display:none; }
+.account-bar a:focus-visible,.account-bar button:focus-visible { outline:2px solid #365e48; outline-offset:4px; }
+.app-loading { position:fixed; inset:0; z-index:25; display:grid; place-items:center; background:#f6e8c7eb; color:#234f40; font-size:1.1rem; }
+.app-loading[hidden] { display:none; }
+.import-note { font-size:.9rem; }
+@media(max-width:680px) { .account-bar { gap:8px 14px; padding:12px 18px; } .account-name { flex-basis:100%; } }
