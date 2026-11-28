@@ -23,7 +23,7 @@ globalThis.PromiseJarAccount = (() => {
     if(!response.ok) {
       let message = '暂时无法连接愿望罐，请稍后重试。';
       if(response.status===404) message='这颗星星暂时无法读取，请重新进入愿望罐。';
-      if(response.status===400) message='请检查标题、正文和年代后再保存。';
+      if(response.status===400) message='请检查标题、正文、年代和约定对象后再保存。';
       const error = new Error(message); error.status=response.status; throw error;
     }
     return response.status===204 ? null : response.json();
@@ -31,12 +31,12 @@ globalThis.PromiseJarAccount = (() => {
   function normalize(record) {
     const original=record.imported ? record.originalCreatedAt : record.createdAt;
     const createdAt = original && !/(Z|[+-]\d\d:\d\d)$/.test(original) ? original+'+08:00' : original;
-    return {id:String(record.id),title:record.title,text:record.description,createdAt:createdAt||null,eraKey:record.eraKey};
+    return {id:String(record.id),title:record.title,text:record.description,createdAt:createdAt||null,eraKey:record.eraKey,partner:record.partnerId == null ? null : {id:String(record.partnerId),name:record.partnerName,type:record.partnerType}};
   }
   function readDraft(era) {
     try {
       const saved=JSON.parse(localStorage.getItem(draftKey(era))||'{}');
-      return {draft:typeof saved.text==='string'?saved.text:'',draftTitle:typeof saved.title==='string'?saved.title:'',requestId:typeof saved.requestId==='string'?saved.requestId:null};
+      return {draft:typeof saved.text==='string'?saved.text:'',draftTitle:typeof saved.title==='string'?saved.title:'',requestId:typeof saved.requestId==='string'?saved.requestId:null,draftPartner:saved.partner||null};
     } catch { return {draft:'',draftTitle:'',requestId:null}; }
   }
   async function init() {
@@ -52,14 +52,15 @@ globalThis.PromiseJarAccount = (() => {
   async function get(id,signal) {
     return normalize(await request('/api/promises/'+encodeURIComponent(id),{signal}));
   }
-  async function save(era,title,text,requestId,signal,source) {
+  async function save(era,title,text,requestId,signal,source,partnerId=null) {
     requireEra(era);
     const payload={eraKey:era,title,description:text,clientRequestId:requestId};
+    if(partnerId !== null) payload.partnerId=Number(partnerId);
     if(source) { payload.imported=true; payload.originalCreatedAt=source.createdAt||null; }
     return normalize(await request('/api/promises',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal}));
   }
-  function writeDraft(era,{text,title,requestId}) {
-    localStorage.setItem(draftKey(era),JSON.stringify({text,title,requestId}));
+  function writeDraft(era,{text,title,requestId,partner}) {
+    localStorage.setItem(draftKey(era),JSON.stringify({text,title,requestId,partner}));
   }
   function clearDraft(era) {
     try { localStorage.removeItem(draftKey(era)); } catch { /* The server record remains authoritative. */ }

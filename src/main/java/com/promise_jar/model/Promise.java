@@ -156,4 +156,14 @@ public class Promise {
     public void setPartner(PromisePartner partner) {
         this.partner = partner;
     }
+
+    // Expose only display data; the related entity includes private account information.
+    @Transient
+    public Long getPartnerId() { return partner == null ? null : partner.getId(); }
+
+    @Transient
+    public String getPartnerName() { return partner == null ? null : partner.getName(); }
+
+    @Transient
+    public PartnerType getPartnerType() { return partner == null ? null : partner.getType(); }
 }

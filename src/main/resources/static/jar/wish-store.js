@@ -34,11 +34,11 @@ globalThis.PromiseJarData = (() => {
   function write(storage, era, data) {
     storage.setItem(key(era), JSON.stringify(data));
   }
-  function append(storage, era, text, id, createdAt, title = '') {
+  function append(storage, era, text, id, createdAt, title = '', partner = null) {
     if (!text.trim()) throw new Error('Empty wish');
     const data = load(storage, era);
     if (data.wishes.some(w => w.id === id)) return data;
-    const next = {...data, draft: '', draftTitle:'', wishes: [...data.wishes, {id, text, createdAt,title:titleFor({title,text})}]};
+    const next = {...data, draft: '', draftTitle:'', draftPartner:null, wishes: [...data.wishes, {id, text, createdAt,title:titleFor({title,text}),partner}]};
     write(storage, era, next);
     return next;
   }

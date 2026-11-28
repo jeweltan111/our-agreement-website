@@ -1,7 +1,5 @@
 const page = document.querySelector('dialog');
 const room = document.querySelector('.room');
-const canvas = document.querySelector('.surf');
-const ctx = canvas.getContext('2d');
 const closeButton = page.querySelector('.close');
 const star = document.querySelector('.star-hit');
 const letterWrap = document.querySelector('.letter-wrap');
@@ -21,14 +19,14 @@ const hint = document.querySelector('.hint');
 const counter = document.querySelector('.wish-count');
 const islands = [...document.querySelectorAll('.island')];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const seaArrival = globalThis.PromiseJarArrival;
 const data = globalThis.PromiseJarData;
+const partners = globalThis.PromiseJarPartners;
 const account = globalThis.PromiseJarAccount;
 const accountStatus = document.querySelector('.account-status');
 const appLoading = document.querySelector('.app-loading');
 let currentUser = null, archiveLoaded = false, loadVersion = 0, pendingWishId = null;
-const water = new Image();
-water.src = 'assets/wave-1.webp';
-let lastIsland, animationId, letterFocusTimer, draftTimer;
+let lastIsland, letterFocusTimer, draftTimer;
 let routeVersion = 0, islandKey = '', phase = 'idle';
 let selectedWishId = null, recalledWishId = null;
 let archive = {version:2,wishes:[],draft:''};
@@ -45,6 +43,7 @@ function setPhase(next) {
   letter.querySelectorAll('button').forEach(button => button.disabled = next !== 'writing');
   wish.readOnly = next !== 'writing';
   wishTitle.readOnly = next !== 'writing';
+  partners.setWriting(next === 'writing');
   page.setAttribute('aria-busy', String(!['idle','writing','reading'].includes(next)));
 }
 function pause(duration, signal) {
@@ -73,6 +72,8 @@ function clearAnimations() {
   jarArt.querySelector('.returning-star')?.remove();
 }
 function resetFlow() {
+  seaArrival.stop();
+  partners.cancelPending();
   controller.abort(); controller = new AbortController();
   clearTimeout(draftTimer); clearTimeout(letterFocusTimer);
   clearAnimations();
@@ -149,6 +150,7 @@ function selectWish(id) {
   selected.classList.add('selected'); selected.setAttribute('aria-expanded','true');
   document.querySelector('#peek-title').textContent = data.titleFor(record);
   displayTime(document.querySelector('.peek-time'),record.createdAt);
+  partners.display(document.querySelector('.peek-partner'),record);
   peek.hidden = false; positionPeek();
 }
 async function openMemory() {
@@ -167,6 +169,7 @@ async function openMemory() {
   document.querySelector('#memory-title').textContent = data.titleFor(record);
   document.querySelector('.memory-era').textContent = 'MY '+islandKey+' · A WISH REMEMBERED';
   displayTime(document.querySelector('.memory-time'),record.createdAt);
+  partners.display(document.querySelector('.memory-partner'),record);
   document.querySelector('.memory-content').textContent = typeof record.text==='string' && record.text
     ? record.text : '这颗星星来自早期版本。当时没有保留下愿望正文，星星仍替你留在这里。';
   dismissPeek(); setPhase('reading'); room.classList.add('recalling');
@@ -188,9 +191,9 @@ function rememberDraft() {
   clearTimeout(draftTimer);
   if(!islandKey || !currentUser || !archiveLoaded) return;
   if(room.classList.contains('delivering')) return;
-  drafts.set(islandKey,{text:wish.value,title:wishTitle.value,requestId:pendingWishId});
+  drafts.set(islandKey,{text:wish.value,title:wishTitle.value,requestId:pendingWishId,partner:partners.get()});
   try {
-    account.writeDraft(islandKey,{text:wish.value,title:wishTitle.value,requestId:pendingWishId});
+    account.writeDraft(islandKey,{text:wish.value,title:wishTitle.value,requestId:pendingWishId,partner:partners.get()});
   } catch {
     status.textContent = '浏览器暂时无法保存草稿，请先保留你的文字。';
   }
@@ -262,6 +265,7 @@ function recover(error) {
 async function saveWish(event) {
   event.preventDefault();
   if(phase !== 'writing') return;
+  if(!partners.canSave()) return;
   if(!wish.value.trim()) { status.textContent='先写下一点愿望，再把它珍藏起来。'; wish.focus(); return; }
   clearTimeout(draftTimer);
   const text = wish.value;
@@ -270,9 +274,9 @@ async function saveWish(event) {
   rememberDraft();
   setPhase('saving'); status.textContent='正在保存到你的账号……';
   try {
-    const record = await account.save(islandKey,data.titleFor({title:wishTitle.value,text}),text,pendingWishId,signal);
+    const record = await account.save(islandKey,data.titleFor({title:wishTitle.value,text}),text,pendingWishId,signal,undefined,partners.get()?.id ?? null);
     if(signal.aborted) return;
-    archive = {...archive,wishes:[...archive.wishes.filter(w=>w.id!==record.id),record],draft:'',draftTitle:''};
+    archive = {...archive,wishes:[...archive.wishes.filter(w=>w.id!==record.id),record],draft:'',draftTitle:'',draftPartner:null};
     account.clearDraft(islandKey); pendingWishId=null;
   } catch(error) {
     if(error.name==='AbortError'||error.status===401) return;
@@ -288,7 +292,7 @@ async function saveWish(event) {
     hint.textContent='信纸正在折成一颗星星……';
     status.textContent='愿望已经保存，正在轻轻放入罐中。';
     await pause(830,signal);
-    letterWrap.hidden=true; wish.value=''; wishTitle.value=''; room.classList.remove('writing');
+    letterWrap.hidden=true; wish.value=''; wishTitle.value=''; partners.restore(null); room.classList.remove('writing');
     setPhase('returning');
     const box = jarArt.getBoundingClientRect();
     const width = box.width*.145;
@@ -338,7 +342,7 @@ async function renderRoute() {
     catch(error) {
       if(error.name==='AbortError'||error.status===401||version!==loadVersion) return;
       appLoading.hidden=true; archiveLoaded=false; archive={version:2,wishes:[]};
-      storedStars.replaceChildren(); room.hidden=false; room.inert=false; canvas.hidden=true;
+      storedStars.replaceChildren(); room.hidden=false; room.inert=false; seaArrival.stop();
       if(!page.open) page.showModal();
       revealRoom(); setPhase('load-error'); counter.textContent='愿望尚未读取'; hint.textContent=error.message+' 请返回地图后重试。'; closeButton.hidden=false;
       return;
@@ -347,13 +351,14 @@ async function renderRoute() {
     archiveLoaded=true; appLoading.hidden=true;
     wish.value=drafts.get(next)?.text ?? archive.draft;
     wishTitle.value=drafts.get(next)?.title ?? archive.draftTitle ?? '';
+    partners.restore(drafts.get(next)?.partner ?? archive.draftPartner ?? null);
     pendingWishId=drafts.get(next)?.requestId ?? archive.requestId ?? null;
     setPhase('idle');
     renderStoredStars(); hint.textContent='轻触星光，把愿望写成一封信';
     beginTide(); return;
   }
   rememberDraft(); resetFlow(); islandKey=''; archiveLoaded=false; ++loadVersion; appLoading.hidden=true;
-  ++routeVersion; cancelAnimationFrame(animationId);
+  ++routeVersion; seaArrival.stop();
   if(page.open) { page.close(); lastIsland?.focus({preventScroll:true}); }
 }
 function returnToMap() {
@@ -366,6 +371,7 @@ for(const island of islands) {
     event.preventDefault(); history.pushState({fromIslandMap:true},'',island.hash); renderRoute();
   });
 }
+window.addEventListener('wish-partner-change',()=>{ pendingWishId=null; rememberDraft(); });
 star.addEventListener('click',openLetter);
 wish.addEventListener('input',()=>{
   pendingWishId=null; status.textContent=''; clearTimeout(draftTimer); draftTimer=setTimeout(rememberDraft,300);
@@ -426,228 +432,30 @@ async function bootAccountJar() {
   }
 }
 
-const extraWaveSources = ['assets/wave-2.webp','assets/wave-3.webp'].map(src=>{
-  const image=new Image();
-  image.src=src;
-  return image;
-});
-const seaPaint = new Image();
-seaPaint.src = 'assets/sea.webp';
-const foamSources = [water, ...extraWaveSources];
-let seaUnderpaint;
-const foamPaints=[];
-
-function prepareSurfPaints() {
-  if(!seaUnderpaint && seaPaint.complete && seaPaint.naturalWidth) {
-    seaUnderpaint=document.createElement('canvas');
-    seaUnderpaint.width=1200;
-    seaUnderpaint.height=780;
-    const painter=seaUnderpaint.getContext('2d',{willReadFrequently:true});
-    painter.drawImage(seaPaint,20,seaPaint.naturalHeight*.18,
-      seaPaint.naturalWidth-40,seaPaint.naturalHeight*.79,0,0,1200,780);
-    const pixels=painter.getImageData(0,0,1200,780);
-    for(let i=0;i<pixels.data.length;i+=4) {
-      const light=(pixels.data[i]+pixels.data[i+1]+pixels.data[i+2])/765;
-      // Reserve the bright foam for the breakers that actually form and dissolve.
-      pixels.data[i]=28+light*75;
-      pixels.data[i+1]=66+light*90;
-      pixels.data[i+2]=60+light*77;
-    }
-    painter.putImageData(pixels,0,0);
-  }
-  if(!foamPaints.length && foamSources.every(image=>image.complete&&image.naturalWidth)) {
-    for(const image of foamSources) {
-      const paint=document.createElement('canvas');
-      paint.width=900;
-      paint.height=Math.round(900*image.naturalHeight/image.naturalWidth);
-      const painter=paint.getContext('2d',{willReadFrequently:true});
-      painter.drawImage(image,0,0,paint.width,paint.height);
-      const pixels=painter.getImageData(0,0,paint.width,paint.height);
-      for(let i=0;i<pixels.data.length;i+=4) {
-        const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
-        const brightness=(r+g+b)/3;
-        const foam=Math.max(0,Math.min(1,(brightness-134)/76));
-        const warmth=Math.max(0,Math.min(1,(r-b+10)/33));
-        pixels.data[i+3]*=foam*warmth;
-      }
-      painter.putImageData(pixels,0,0);
-      foamPaints.push(paint);
-    }
-  }
-}
-function randomWave(seed) {
-  const value=Math.sin(seed*127.1+311.7)*43758.5453;
-  return value-Math.floor(value);
-}
-function drawRenewingBreaker(index,width,height,time) {
-  const period=2.7+randomWave(index+6)*1.6;
-  const elapsed=time+randomWave(index+12)*period;
-  const generation=Math.floor(elapsed/period);
-  const age=(elapsed%period)/period;
-  const seed=index*47+generation*113;
-  const paint=foamPaints[(index+generation)%foamPaints.length];
-  const born=Math.min(1,age/.22);
-  const dispersed=Math.max(0,Math.min(1,(1-age)/.44));
-  const opacity=born*dispersed*.82;
-  if(opacity<=0) return;
-  // New waves appear behind the previous generation, surge forward, then disperse.
-  const travel=age*(130+randomWave(seed+1)*90);
-  const x=randomWave(seed+2)*(width+240)-120+travel*.707;
-  const y=randomWave(seed+3)*(height+180)-40-travel*.707;
-  const sheetWidth=(280+randomWave(seed+4)*270)*Math.max(.65,Math.min(width/1200,1.2));
-  const sheetHeight=sheetWidth*(.24+randomWave(seed+5)*.12);
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.rotate(Math.PI/4+(randomWave(seed+7)-.5)*.22);
-  if(seed%2===0) ctx.scale(-1,1);
-  const strips=24;
-  function ridge(u) {
-    return Math.sin(u*7+seed*.7-age*2.2)*sheetHeight*.045
-      +Math.sin(u*14+seed*.5-age)*sheetHeight*.014;
-  }
-  for(let strip=0;strip<strips;strip++) {
-    const u=strip/strips,v=(strip+1)/strips;
-    const breakTime=.61+randomWave(seed+strip*3)*.38;
-    const remaining=Math.max(0,Math.min(1,(breakTime-age)/.2));
-    ctx.globalAlpha=opacity*remaining;
-    ctx.save();
-    ctx.transform(sheetWidth/strips,ridge(v)-ridge(u),0,sheetHeight,
-      -sheetWidth/2+u*sheetWidth,-sheetHeight/2+ridge(u));
-    ctx.drawImage(paint,u*paint.width,0,paint.width/strips,paint.height,0,0,1.004,1);
-    ctx.restore();
-  }
-  // Spray separates from the dissolving crest, with each fleck fading on its own.
-  for(let fleck=0;fleck<8;fleck++) {
-    const life=Math.max(0,Math.min(1,(age-.18)/.7));
-    const alpha=Math.sin(life*Math.PI)*opacity*.65;
-    ctx.fillStyle='rgba(250,240,210,'+alpha+')';
-    ctx.globalAlpha=1;
-    ctx.beginPath();
-    ctx.ellipse((randomWave(seed+fleck+19)-.5)*sheetWidth+life*12,
-      -sheetHeight*.25-life*(18+randomWave(seed+fleck)*30),
-      1+life*2,1+life,seed,0,Math.PI*2);
-    ctx.fill();
-  }
-  ctx.restore();
-  ctx.globalAlpha=1;
-}
-function drawSea(progress,seconds) {
-  const width=innerWidth,height=innerHeight;
-  const ratio=Math.min(devicePixelRatio||1,1.4);
-  if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)) {
-    canvas.width=Math.round(width*ratio);
-    canvas.height=Math.round(height*ratio);
-  }
-  ctx.setTransform(ratio,0,0,ratio,0,0);
-  ctx.clearRect(0,0,width,height);
-  if(progress<=0) return;
-  prepareSurfPaints();
-  const front=-180+(width+height+360)*progress;
-  const edge=(y,offset=0)=>front-height+y+offset
-    +Math.sin(y*.008-seconds*1.2)*24
-    +Math.sin(y*.026+seconds*2)*8;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(-300,-80);
-  ctx.lineTo(edge(-80),-80);
-  for(let y=-76;y<=height+80;y+=4) ctx.lineTo(edge(y),y);
-  ctx.lineTo(-300,height+80);
-  ctx.closePath();
-  ctx.clip();
-  ctx.fillStyle='#31594e';
-  ctx.fillRect(0,0,width,height);
-  // Gentle current in the painted water, under the independently renewed foam.
-  if(seaUnderpaint) {
-    const strips=44;
-    for(let strip=0;strip<strips;strip++) {
-      const u=strip/strips,v=(strip+1)/strips;
-      const bend=p=>Math.sin(p*12-seconds*.8)*9+Math.sin(p*24+seconds*.65)*3;
-      ctx.save();
-      ctx.transform((width+40)/strips,bend(v)-bend(u),0,height+50,
-        -20+u*(width+40),-25+bend(u));
-      ctx.drawImage(seaUnderpaint,u*seaUnderpaint.width,0,
-        seaUnderpaint.width/strips,seaUnderpaint.height,0,0,1.004,1);
-      ctx.restore();
-    }
-  }
-  const depth=ctx.createLinearGradient(0,height,width,0);
-  depth.addColorStop(0,'rgba(9,40,37,.28)');
-  depth.addColorStop(.34,'rgba(47,90,77,.10)');
-  depth.addColorStop(.66,'rgba(98,141,119,.10)');
-  depth.addColorStop(1,'rgba(181,200,171,.20)');
-  ctx.fillStyle=depth;
-  ctx.fillRect(0,0,width,height);
-
-  // Very soft moving color pools keep the painted sea dreamy while preserving its teal ink.
-  ctx.save();
-  ctx.globalCompositeOperation='soft-light';
-  const driftX=Math.sin(seconds*.18)*width*.055;
-  const driftY=Math.cos(seconds*.15)*height*.045;
-  const pools=[
-    [width*.18+driftX,height*.78+driftY,width*.58,'rgba(41,125,133,.23)'],
-    [width*.63-driftX,height*.30-driftY,width*.48,'rgba(88,102,170,.15)'],
-    [width*.88+driftX,height*.72,width*.42,'rgba(202,165,96,.16)'],
-    [width*.40-driftX,height*.10+driftY,width*.34,'rgba(164,126,181,.10)']
-  ];
-  for(const [x,y,r,color] of pools) {
-    const glow=ctx.createRadialGradient(x,y,0,x,y,r);
-    glow.addColorStop(0,color);
-    glow.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=glow;
-    ctx.fillRect(0,0,width,height);
-  }
-  ctx.restore();
-  if(foamPaints.length) {
-    for(let wave=0;wave<26;wave++) drawRenewingBreaker(wave,width,height,seconds);
-  }
-  // At the shoreline, each ribbon breaks and thins instead of remaining a fixed rim.
-  for(let ribbon=0;ribbon<6;ribbon++) {
-    ctx.beginPath();
-    for(let y=-80;y<=height+80;y+=4) {
-      const x=edge(y,-ribbon*8)+Math.sin(y*.065-seconds*3+ribbon)*2;
-      if(y===-80) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    }
-    ctx.setLineDash(ribbon<2?[]:[16+ribbon*3,7+ribbon*4]);
-    ctx.lineDashOffset=-seconds*(12+ribbon*5);
-    ctx.strokeStyle=ribbon<2?'rgba(249,240,215,.83)':'rgba(233,237,212,.43)';
-    ctx.lineWidth=ribbon===0?7:ribbon===1?3:1.5;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
 function beginTide() {
   const current = ++routeVersion;
-  cancelAnimationFrame(animationId);
   clearTimeout(letterFocusTimer);
   room.hidden = true;
   room.inert = true;
   room.classList.remove('writing');
   letterWrap.hidden = true;
   closeButton.hidden = true;
-  canvas.hidden = false;
   page.setAttribute('aria-busy','true');
   if(!page.open) page.showModal();
-  const duration = reduceMotion.matches ? 500 : 7600;
-  let started;
-  let revealed = false;
-  function frame(now) {
-    if(current !== routeVersion || !page.open) return;
-    started ??= now;
-    const elapsed = (now-started)/duration;
-    if(elapsed >= .48 && !revealed) { revealRoom(); revealed=true; }
-    const phase = elapsed < .48 ? Math.min(elapsed/.43,1) : Math.max(0,1-(elapsed-.52)/.48);
-    const eased = phase*phase*(3-2*phase);
-    drawSea(eased, (now-started)/1000);
-    if(elapsed < 1) { animationId=requestAnimationFrame(frame); return; }
-    canvas.hidden=true;
-    room.inert=false;
-    page.removeAttribute('aria-busy');
-    closeButton.hidden=false;
-    star.focus({preventScroll:true});
-  }
-  animationId=requestAnimationFrame(frame);
+  seaArrival.play({
+    era:islandKey,
+    signal:controller.signal,
+    onReveal() {
+      if(current === routeVersion && page.open) revealRoom();
+    },
+    onComplete() {
+      if(current !== routeVersion || !page.open) return;
+      room.inert = false;
+      page.removeAttribute('aria-busy');
+      closeButton.hidden = false;
+      star.focus({preventScroll:true});
+    }
+  });
 }
-
 
 bootAccountJar();

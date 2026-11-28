@@ -1,0 +1,33 @@
+/* Shared with the approved paper preview; decoration travels with the animated sheet. */
+.letter {
+  isolation: isolate;
+  background: #e9ce99 url("assets/letter-parchment.webp") center 49% / 111% 138% no-repeat;
+  border-color: #9b774f73;
+  box-shadow: 0 26px 90px #4a44284d, inset 0 0 48px #855a2530;
+}
+.letter-wrap > .letter { overflow: hidden; }
+.letter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("assets/letter-ocean-v1.png") left bottom / min(470px, 86%) auto no-repeat;
+  opacity: .57;
+  filter: none;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.letter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #b7a37c0b, transparent 2%, #fff8e310 49.8%, #b9a47d0a 50%, transparent 51%);
+  pointer-events: none;
+}
+.letter .letter-era, .letter .memory-time, .letter .save-status { color: #756343; }
+.letter textarea::placeholder, .letter .wish-title-input::placeholder { color: #7b795c; opacity: .9; }
+.letter button.secondary { background-color: #f0dfb988; }
+@media (max-width: 680px) {
+  .letter::before { background-size: min(400px, 96%) auto; opacity: .52; }
+}

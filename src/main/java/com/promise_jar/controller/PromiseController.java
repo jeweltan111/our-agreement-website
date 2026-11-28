@@ -1,9 +1,11 @@
 package com.promise_jar.controller;
 
 import com.promise_jar.model.Promise;
+import com.promise_jar.model.PromisePartner;
 import com.promise_jar.model.PromiseStatus;
 import com.promise_jar.model.User;
 import com.promise_jar.repository.PromiseRepository;
+import com.promise_jar.repository.PromisePartnerRepository;
 import com.promise_jar.repository.UserRepository;
 
 import jakarta.servlet.http.HttpSession;
@@ -30,13 +32,16 @@ public class PromiseController {
 
   private final PromiseRepository promiseRepository;
   private final UserRepository userRepository;
+  private final PromisePartnerRepository partnerRepository;
 
   public PromiseController(
       PromiseRepository promiseRepository,
-      UserRepository userRepository) {
+      UserRepository userRepository,
+      PromisePartnerRepository partnerRepository) {
 
     this.promiseRepository = promiseRepository;
     this.userRepository = userRepository;
+    this.partnerRepository = partnerRepository;
   }
 
   @Operation(summary = "获取我的所有约定", description = "根据当前登录用户获取属于自己的全部约定")
@@ -112,7 +117,14 @@ public class PromiseController {
       if (previous.isPresent()) return ResponseEntity.ok(previous.get());
     }
 
+    PromisePartner partner = null;
+    if (request.partnerId() != null) {
+      partner = partnerRepository.findByIdAndOwnerId(request.partnerId(), userId).orElse(null);
+      if (partner == null) return ResponseEntity.badRequest().build();
+    }
+
     Promise promise = new Promise();
+    promise.setPartner(partner);
     promise.setTitle(request.title().trim());
     promise.setDescription(request.description());
     promise.setLocation(request.location());

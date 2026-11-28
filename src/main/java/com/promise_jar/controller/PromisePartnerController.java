@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.servlet.http.HttpSession;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -276,7 +277,13 @@ public class PromisePartnerController {
           "约定对象不存在，或你没有删除权限");
     }
 
-    partnerRepository.delete(partner);
+    try {
+      partnerRepository.delete(partner);
+    } catch (DataIntegrityViolationException inUse) {
+      return error(
+          HttpStatus.CONFLICT,
+          "这个对象已有珍藏的愿望，暂时不能删除；愿望和对象已保留。");
+    }
 
     Map<String, Object> result = new HashMap<>();
     result.put("success", true);

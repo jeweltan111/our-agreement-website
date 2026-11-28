@@ -1,0 +1,127 @@
+.letter-sheet { position: relative; isolation: isolate; overflow: hidden; margin: auto; max-width: 720px; background: #e9ce99 url("assets/letter-parchment.webp") center 49% / 111% 138% no-repeat; border: 1px solid #9b774f73; border-radius: 3px 12px 5px 3px; box-shadow: 0 24px 70px #30463826, 0 3px 8px #384c3520, inset 0 0 48px #855a2530; }
+.letter-sheet.is-expanded { max-width: 1040px; }
+.letter-sheet .paper-masthead { margin: 0 44px; padding: 25px 0 19px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); color: #827b5e; font: 12px Georgia, serif; letter-spacing: .17em; }
+.letter-sheet .paper-masthead span:first-child { font-size: 14px; }
+.letter-sheet .paper-masthead span:last-child { color: #a88a4a; font-size: 20px; }
+.letter-sheet .letter-heading { padding: 25px 44px 20px; }
+.letter-sheet .letter-heading p { margin: 0 0 10px; color: #83795e; font-size: 14px; letter-spacing: .16em; }
+.letter-sheet .letter-heading h3 { margin: 0; color: #264a40; font: normal clamp(28px, 3vw, 38px)/1.4 "Songti SC", SimSun, Georgia, serif; letter-spacing: .045em; }
+.letter-sheet .wish-columns { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.letter-sheet.is-expanded .wish-columns { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+.letter-sheet .wish-writing { position: relative; min-width: 0; padding: 16px 36px 0 44px; }
+.letter-sheet .field-label { display: block; margin: 0 0 8px; color: #4d604e; font-size: 14px; line-height: 1.5; font-weight: normal; }
+.letter-sheet .field-label > span { float: right; color: #8d856b; font-size: 12px; }
+.letter-sheet .paper-input { width: 100%; min-width: 0; border: 0; border-bottom: 1px solid #9b94715e; border-radius: 0; padding: 8px 0 10px; color: #344e40; background: transparent; font-size: 15px; outline-offset: 3px; }
+.letter-sheet .paper-input::placeholder { color: #96947d; opacity: 1; }
+.letter-sheet .wish-title { color: #355547; font: 22px/1.5 "Songti SC", SimSun, serif; padding-bottom: 13px; }
+.letter-sheet .wish-label { margin-top: 26px; }
+.letter-sheet .wish-body { display: block; width: 100%; min-height: 235px; resize: vertical; border: 0; padding: 1px 2px; color: #48624d; background: repeating-linear-gradient(transparent 0 35px, #a59e7938 35px 36px); font: 18px/36px "Songti SC", SimSun, serif; }
+.letter-sheet .recipient-line { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 23px; }
+.letter-sheet .recipient-label { color: #5d6e59; font-size: 14px; }
+.letter-sheet .recipient-label small { margin-left: 5px; color: #85876c; font-size: 12px; }
+.letter-sheet .recipient-button { max-width: 100%; padding: 8px 12px; border: 1px dashed #7183698c; border-radius: 4px; color: #42614e; background: #fff9e639; font-size: 14px; overflow-wrap: anywhere; text-align: left; }
+.letter-sheet .recipient-button:hover { background: #fff9e680; }
+.letter-sheet .recipient-button.has-recipient { border-style: solid; background: #d6e0cd85; }
+.letter-sheet .remove-recipient { width: 30px; height: 30px; padding: 0; border: 0; background: #f8edd77a; color: #59705b; font-size: 22px; }
+.letter-sheet .writing-note { margin: 13px 0 0; color: #65755e; font-size: 13px; line-height: 1.7; }
+.letter-sheet .ocean-breathing-space { min-height: 100px; }
+.letter-sheet .partner-panel { position: relative; min-width: 0; margin: 14px 0 0; padding: 0 40px 9px 30px; border-left: 1px dashed #9c987358; }
+.letter-sheet .partner-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.letter-sheet .partner-panel-heading p { margin: 0 0 6px; color: #8b8266; font-size: 13px; }
+.letter-sheet .partner-panel-heading h2 { margin: 0; font: normal 23px/1.4 "Songti SC", SimSun, serif; }
+.letter-sheet .collapse-button { padding: 6px 0 6px 12px; border: 0; background: transparent; color: #667c65; font-size: 14px; }
+.letter-sheet .recipient-modes { display: flex; gap: 24px; margin: 20px 0 19px; padding: 0; border: 0; border-bottom: 1px solid var(--line); }
+.letter-sheet .recipient-modes label { position: relative; padding: 0 0 12px; color: #85846e; cursor: pointer; font-size: 14px; }
+.letter-sheet .recipient-modes label:has(:checked) { color: #2d5745; }
+.letter-sheet .recipient-modes label:has(:checked)::after { content: ""; position: absolute; height: 2px; background: #4d7158; bottom: -1px; inset-inline: 0; }
+.letter-sheet .recipient-modes input, .letter-sheet .object-types input, .letter-sheet .avatar-choices input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.letter-sheet .recipient-modes label:has(:focus-visible), .letter-sheet .object-types label:has(:focus-visible), .letter-sheet .avatar-choices label:has(:focus-visible) { outline: 2px solid #467565; outline-offset: 4px; }
+.letter-sheet .object-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border: 0; padding: 0; margin: 0 0 20px; }
+.letter-sheet .object-types legend { padding: 0; margin-bottom: 9px; }
+.letter-sheet .object-types label { position: relative; display: flex; gap: 9px; align-items: center; min-width: 0; padding: 11px 8px; border: 1px solid #a79e7955; border-radius: 4px; cursor: pointer; }
+.letter-sheet .object-types label:has(:checked) { border-color: #748465; background: #dce1ca6b; }
+.letter-sheet .type-symbol { color: #64816b; font-size: 26px; line-height: 1; }
+.letter-sheet .object-types strong { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 500; }
+.letter-sheet .object-types small { display: block; color: #87826b; font-size: 11px; line-height: 1.4; }
+.letter-sheet .name-label { margin-top: 6px; }
+.letter-sheet .character-details { border-top: 1px solid var(--line); margin-top: 21px; padding-top: 15px; }
+.letter-sheet .character-details summary { display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; color: #4f6954; font-size: 14px; }
+.letter-sheet .character-details summary::-webkit-details-marker { display: none; }
+.letter-sheet .character-details summary > span { color: #8b856c; font-size: 12px; }
+.letter-sheet .character-details summary i { margin-left: auto; width: 7px; height: 7px; border-right: 1px solid #718069; border-bottom: 1px solid #718069; transform: rotate(45deg); }
+.letter-sheet .character-details[open] summary i { transform: rotate(225deg); }
+.letter-sheet .avatar-choices { display: flex; gap: 12px; border: 0; padding: 0; margin: 18px 0; }
+.letter-sheet .avatar-choices legend { margin-bottom: 9px; padding: 0; }
+.letter-sheet .avatar-choices label { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #a79e7973; color: #75836a; border-radius: 50%; cursor: pointer; font: 24px Georgia, serif; }
+.letter-sheet .avatar-choices label:has(:checked) { color: #375e47; border-color: #6f8463; background: #d9dfc380; box-shadow: 0 0 0 3px #64856612; }
+.letter-sheet .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 19px; }
+.letter-sheet .character-details > .field-label { margin-top: 15px; }
+.letter-sheet .short-text { display: block; min-height: 58px; padding-top: 0; resize: vertical; font-size: 14px; line-height: 1.8; }
+.letter-sheet .recipient-preview { display: flex; align-items: center; gap: 11px; padding: 13px 0; margin-top: 16px; border-top: 1px solid var(--line); }
+.letter-sheet .recipient-preview-symbol, .letter-sheet .person-symbol { flex: 0 0 auto; display: grid; place-items: center; width: 39px; height: 39px; border-radius: 50%; background: #dce1c796; color: #5b7b5d; font: 26px Georgia, serif; }
+.letter-sheet .recipient-preview > span:nth-child(2) { min-width: 0; }
+.letter-sheet .recipient-preview strong { display: block; font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.letter-sheet .recipient-preview small { display: block; color: #8a846c; font-size: 12px; margin-top: 4px; }
+.letter-sheet .preview-star { color: #ad9256; margin-left: auto; }
+.letter-sheet .apply-recipient { width: 100%; margin-top: 4px; padding: 10px 14px; background: #e4e5ce77; border: 1px solid #8c98706e; border-radius: 3px; color: #456348; font-size: 14px; }
+.letter-sheet .apply-recipient:hover:not(:disabled) { background: #d4ddbf9c; }
+.letter-sheet .field-hint { color: #8a846c; font-size: 13px; line-height: 1.6; margin: 0 0 20px; }
+.letter-sheet .existing-people { display: grid; gap: 10px; margin-top: 18px; }
+.letter-sheet .person-option { display: flex; align-items: center; gap: 12px; padding: 14px 12px; border: 1px solid #9d9d7857; border-radius: 4px; background: transparent; color: #41604c; text-align: left; }
+.letter-sheet .person-option[aria-pressed="true"] { background: #dbe1ca9c; border-color: #74866a; }
+.letter-sheet .person-option strong { display: block; font-weight: 500; font-size: 15px; }
+.letter-sheet .person-option small { display: block; margin-top: 5px; color: #89846c; font-size: 12px; }
+.letter-sheet .person-check { display: none; margin-left: auto; }
+.letter-sheet .person-option[aria-pressed="true"] .person-check { display: block; }
+.letter-sheet .no-search-results { color: #7a8166; font-size: 14px; padding: 25px 0; line-height: 1.7; }
+.letter-sheet #apply-existing { margin-top: 22px; }
+.letter-sheet .letter-footer { position: relative; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; padding: 25px 44px 23px; margin-top: 8px; }
+.letter-sheet .letter-footer-note { font: 14px/1.7 "Songti SC", SimSun, serif; color: #335b4d; background: #f8edd757; padding: 4px 5px; }
+.letter-sheet .letter-footer-note > span { margin-right: 8px; font-size: 21px; }
+.letter-sheet .save-wish { display: flex; align-items: center; justify-content: center; gap: 22px; min-width: 190px; padding: 13px 20px; border: 1px solid #385c44; border-radius: 4px; color: #fff1d4; background: #365948; font-size: 15px; box-shadow: 0 3px 8px #24433312; }
+.letter-sheet .save-wish:hover { background: #254a3b; }
+.letter-sheet .save-wish > span { font-size: 18px; color: #d6c79b; }
+.letter-sheet .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 760px) {
+.letter-sheet .paper-masthead { margin: 0 25px; padding-top: 20px; gap: 12px; font-size: 9px; letter-spacing: .12em; }
+.letter-sheet .paper-masthead span:first-child { font-size: 12px; }
+.letter-sheet .letter-heading { padding: 25px 25px 20px; }
+.letter-sheet .letter-heading h3 { font-size: 28px; }
+.letter-sheet.is-expanded .wish-columns { grid-template-columns: 1fr; }
+.letter-sheet .wish-writing { padding: 8px 25px 0; }
+.letter-sheet .wish-title { font-size: 21px; }
+.letter-sheet .field-label > span { font-size: 11px; }
+.letter-sheet .wish-body { min-height: 224px; font-size: 17px; }
+.letter-sheet .ocean-breathing-space { min-height: 40px; }
+.letter-sheet.is-expanded .partner-panel { border-left: 0; border-top: 1px dashed #9c987370; margin: 0 25px; padding: 25px 0 9px; }
+.letter-sheet .letter-footer { padding: 22px 25px; margin-top: 30px; }
+.letter-sheet .letter-footer-note { display: none; }
+.letter-sheet .letter-footer > div, .letter-sheet .save-wish { width: 100%; }
+}
+.letter.letter-sheet { width: min(92vw, 720px); max-width: 720px; padding: 0; margin: auto; --line: #8c896c3b; }
+.letter.letter-sheet.is-expanded { width: min(94vw, 1040px); max-width: 1040px; }
+.letter-sheet .paper-masthead .letter-era { margin: 0; color: #756343; font: 12px/1.6 Georgia, serif; letter-spacing: .12em; }
+.letter-sheet .letter-heading h3 { margin: 0; }
+.letter-sheet .recipient-modes label, .letter-sheet .object-types label, .letter-sheet .avatar-choices label { margin-bottom: 0; }
+.letter-sheet .save-status { padding: 0 44px 16px; margin-top: 0; min-height: 1em; }
+.letter-sheet .partner-error { margin: 12px 0; color: #833f2b; font-size: 14px; line-height: 1.7; }
+.letter-sheet .partner-empty { color: #65745b; font-size: 14px; line-height: 1.8; }
+.letter-sheet .wish-storage-note { margin: 8px 0 0; color: #70664e; text-align: right; font-size: 12px; }
+.letter-sheet .object-types small { font-size: 12px; }
+.letter-sheet .field-label { font-size: 14px; }
+.letter-sheet .recipient-line > .recipient-button { padding: 8px 12px; background: #fff6db4d; color: #375b45; border: 1px dashed #7183698c; }
+.letter-sheet .recipient-line > .remove-recipient { padding: 0; border: 0; background: transparent; color: #42604b; }
+.letter-sheet .partner-panel h2 { font-size: 23px; line-height: 1.4; }
+.letter-sheet .character-details summary { padding-bottom: 3px; }
+.letter-wrap { align-items: safe center; padding: 64px 12px 28px; }
+.memory-partner, .peek-partner { position: relative; color: #456248; font-size: 14px; line-height: 1.7; margin: 10px 0 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .letter.letter-sheet, .letter.letter-sheet.is-expanded { width: min(94vw, 660px); }
+  .letter-sheet .letter-heading h3 { font-size: 28px; }
+  .letter-sheet .paper-masthead .letter-era { font-size: 11px; }
+  .letter-sheet .save-status { padding-inline: 25px; }
+  .letter-sheet .letter-footer { gap: 12px; }
+  .letter-sheet .letter-footer > .fold-paper { flex: 1; }
+  .letter-sheet .letter-footer > div { width: auto; flex: 1.4; }
+  .letter-sheet .save-wish { min-width: 0; gap: 8px; }
+}
