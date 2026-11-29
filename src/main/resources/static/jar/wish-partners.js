@@ -15,6 +15,7 @@ globalThis.PromiseJarPartners = (() => {
   const localKey = 'promisejar.local.partners.v1';
   let selected = null, picked = null, rows = [], writing = false, busy = false;
   let dirty = false, created = null, profileSaved = false, context = 0, listVersion = 0;
+  let restoring = false, restoredPickId = null;
 
   function summary(record) {
     if (!record || record.id == null || typeof record.name !== 'string') return null;
@@ -29,6 +30,9 @@ globalThis.PromiseJarPartners = (() => {
   }
   function changed() {
     window.dispatchEvent(new CustomEvent('wish-partner-change'));
+  }
+  function draftChanged() {
+    if (writing && !restoring) window.dispatchEvent(new CustomEvent('wish-partner-draft-change'));
   }
   function showSelection() {
     toggle.replaceChildren();
@@ -48,6 +52,7 @@ globalThis.PromiseJarPartners = (() => {
       name.setCustomValidity('');
       if (panel.contains(document.activeElement)) toggle.focus({preventScroll:true});
     }
+    draftChanged();
   }
   function isNew() {
     return sheet.querySelector('[name="recipient-mode"]:checked').value === 'new';
@@ -105,7 +110,7 @@ globalThis.PromiseJarPartners = (() => {
       const check = document.createElement('span'); check.className = 'person-check'; check.setAttribute('aria-hidden','true'); check.textContent = '✓';
       button.append(symbol,text,check);
       button.disabled = !writing || busy;
-      button.addEventListener('click',() => { picked = record; renderList(); lock(); });
+      button.addEventListener('click',() => { picked = record; restoredPickId = null; renderList(); lock(); draftChanged(); });
       list.append(button);
     }
     if (!matches.length) {
@@ -130,7 +135,10 @@ globalThis.PromiseJarPartners = (() => {
         }));
       }
       if (version !== listVersion) return;
-      rows = normalized; renderList(); lock();
+      rows = normalized;
+      picked = rows.find(item => item.id === restoredPickId) || null;
+      restoredPickId = null;
+      renderList(); lock();
     } catch (error) {
       if (version !== listVersion) return;
       list.textContent = error.message;
@@ -144,6 +152,27 @@ globalThis.PromiseJarPartners = (() => {
     applyExisting.hidden = newMode;
     showError(''); name.setCustomValidity('');
     if (!newMode) loadList();
+    draftChanged();
+  }
+  function profileValues() {
+    return {
+      avatar:editor.querySelector('[name="avatar"]:checked').value,
+      relationshipType:sheet.querySelector('#recipient-relationship').value.trim(),
+      nicknameForUser:sheet.querySelector('#recipient-nickname').value.trim(),
+      personality:sheet.querySelector('#recipient-personality').value.trim(),
+      speakingStyle:sheet.querySelector('#recipient-style').value.trim()
+    };
+  }
+  function getDraft() {
+    return {
+      version:1, mode:isNew() ? 'new' : 'existing',
+      type:editor.querySelector('[name="object-type"]:checked').value,
+      name:name.value, ...profileValues(),
+      expanded:!panel.hidden, profileOpen:sheet.querySelector('.character-details').open,
+      search:sheet.querySelector('#recipient-search').value,
+      pickedId:picked?.id || restoredPickId, dirty,
+      created:summary(created), profileSaved
+    };
   }
   async function createAndSelect() {
     if (!writing || busy) return;
@@ -151,13 +180,7 @@ globalThis.PromiseJarPartners = (() => {
     if (!text) { name.setCustomValidity('请给约定对象起一个名字。'); name.reportValidity(); return; }
     if (text.length > 100) { showError('名称不能超过 100 个字符。'); return; }
     const type = editor.querySelector('[name="object-type"]:checked').value;
-    const profile = {
-      avatar:editor.querySelector('[name="avatar"]:checked').value,
-      relationshipType:sheet.querySelector('#recipient-relationship').value.trim(),
-      nicknameForUser:sheet.querySelector('#recipient-nickname').value.trim(),
-      personality:sheet.querySelector('#recipient-personality').value.trim(),
-      speakingStyle:sheet.querySelector('#recipient-style').value.trim()
-    };
+    const profile = profileValues();
     const token = context;
     let record = created;
     busy = true; lock(); showError('');
@@ -166,7 +189,7 @@ globalThis.PromiseJarPartners = (() => {
         record = record
           ? await api('/api/partners/' + encodeURIComponent(record.id),json('PUT',{name:text}))
           : await api('/api/partners',json('POST',{name:text,type}));
-        if (token === context) created = record;
+        if (token === context) { created = record; draftChanged(); }
         if (type === 'CHARACTER') {
           try {
             await api('/api/partners/' + encodeURIComponent(record.id) + '/profile',json(profileSaved ? 'PUT' : 'POST',profile));
@@ -174,7 +197,7 @@ globalThis.PromiseJarPartners = (() => {
             if (error.status !== 409) throw error;
             await api('/api/partners/' + encodeURIComponent(record.id) + '/profile',json('PUT',profile));
           }
-          if (token === context) profileSaved = true;
+          if (token === context) { profileSaved = true; draftChanged(); }
         }
       } else {
         record = {id:record?.id || 'local-' + crypto.randomUUID(),name:text,type,profile:type === 'CHARACTER' ? profile : null};
@@ -192,18 +215,31 @@ globalThis.PromiseJarPartners = (() => {
       if (token === context) { busy = false; lock(); }
     }
   }
-  function restore(record) {
+  function restore(record, savedDraft=null) {
     ++context; ++listVersion;
-    busy = false; dirty = false; created = null; profileSaved = false; picked = null; rows = [];
+    restoring = true;
+    const draft = savedDraft?.version === 1 ? savedDraft : null;
+    const text = (key,max) => typeof draft?.[key] === 'string' ? draft[key].slice(0,max) : '';
+    busy = false; dirty = !!draft?.dirty;
+    created = ['CHARACTER','CUSTOM'].includes(draft?.created?.type) ? summary(draft.created) : null;
+    profileSaved = !!created && !!draft?.profileSaved;
+    picked = null; rows = []; restoredPickId = text('pickedId',100) || null;
     selected = summary(record);
-    editor.querySelectorAll('input[type="text"],input:not([type]),textarea').forEach(input => { input.value = ''; });
-    name.value = ''; name.setCustomValidity('');
-    editor.querySelector('[name="object-type"][value="CHARACTER"]').checked = true;
-    editor.querySelector('[name="avatar"][value="☾"]').checked = true;
-    sheet.querySelector('[name="recipient-mode"][value="new"]').checked = true;
-    sheet.querySelector('.character-details').open = false;
-    sheet.querySelector('#recipient-search').value = '';
-    showError(''); modeChanged(); showSelection(); previewCard(); expand(true); lock();
+    name.value = text('name',100); name.setCustomValidity('');
+    for (const [field,key,max] of [
+      ['recipient-relationship','relationshipType',255], ['recipient-nickname','nicknameForUser',255],
+      ['recipient-personality','personality',2000], ['recipient-style','speakingStyle',2000]
+    ]) sheet.querySelector('#'+field).value = text(key,max);
+    const type = created?.type || (draft?.type === 'CUSTOM' ? 'CUSTOM' : 'CHARACTER');
+    const avatar = ['☾','✦','❋','☀'].includes(draft?.avatar) ? draft.avatar : '☾';
+    const mode = draft?.mode === 'existing' ? 'existing' : 'new';
+    editor.querySelector('[name="object-type"][value="'+type+'"]').checked = true;
+    editor.querySelector('[name="avatar"][value="'+avatar+'"]').checked = true;
+    sheet.querySelector('[name="recipient-mode"][value="'+mode+'"]').checked = true;
+    sheet.querySelector('.character-details').open = !!draft?.profileOpen;
+    sheet.querySelector('#recipient-search').value = text('search',100);
+    showError(''); modeChanged(); showSelection(); previewCard(); expand(draft?.expanded !== false); lock();
+    restoring = false;
   }
   function canSave() {
     if (busy) { showError('对象正在保存，请稍后再珍藏愿望。'); return false; }
@@ -217,8 +253,9 @@ globalThis.PromiseJarPartners = (() => {
   sheet.querySelector('#collapse-panel').addEventListener('click',() => expand(false));
   remove.addEventListener('click',() => { selected = null; showSelection(); changed(); toggle.focus(); });
   sheet.querySelectorAll('[name="recipient-mode"]').forEach(input => input.addEventListener('change',modeChanged));
-  editor.addEventListener('input',() => { dirty = true; name.setCustomValidity(''); showError(''); previewCard(); });
-  editor.addEventListener('change',() => { dirty = true; previewCard(); });
+  editor.addEventListener('input',() => { dirty = true; name.setCustomValidity(''); showError(''); previewCard(); draftChanged(); });
+  editor.addEventListener('change',() => { dirty = true; previewCard(); draftChanged(); });
+  sheet.querySelector('.character-details').addEventListener('toggle',draftChanged);
   editor.addEventListener('keydown',event => {
     if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA') { event.preventDefault(); createAndSelect(); }
   });
@@ -228,13 +265,14 @@ globalThis.PromiseJarPartners = (() => {
     selected = summary(picked); dirty = false; showSelection(); expand(false); changed();
   });
   sheet.querySelector('#retry-partners').addEventListener('click',loadList);
-  sheet.querySelector('#recipient-search').addEventListener('input',renderList);
+  sheet.querySelector('#recipient-search').addEventListener('input',() => { renderList(); draftChanged(); });
   sheet.querySelector('#partner-storage-hint').textContent = accountMode
     ? '选择保存在当前账号里的对象。' : '对象保存在本浏览器中，可在不同年份再次选择。';
   sheet.querySelector('.wish-storage-note').textContent = accountMode ? '保存到你的账号' : '当前预览保存在本浏览器';
   previewCard(); showSelection(); lock();
   return Object.freeze({
     get:() => selected ? {...selected} : null,
+    getDraft,
     restore, canSave,
     setWriting(value) { writing = value; lock(); },
     cancelPending() { ++context; ++listVersion; busy = false; lock(); },

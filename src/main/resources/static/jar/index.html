@@ -168,11 +168,12 @@ dialog .jar-scene h2 { font: italic normal clamp(2.7rem,6vw,4rem)/1.1 Georgia,se
 <link rel="stylesheet" href="letter-paper.css">
 <link rel="stylesheet" href="letter-ui.css">
 <link rel="stylesheet" href="arrival-tide.css">
+<link rel="stylesheet" href="beach-bridge.css">
 </head>
 <body>
 <header class="account-bar">
   <span class="account-name">正在确认登录状态……</span>
-  <a href="/">主菜单</a>
+  <a href="/beach/">回到海滩</a>
   <button class="import-wishes" type="button" disabled>导入旧愿望</button>
   <input class="import-file" type="file" accept="application/json,.json" aria-label="选择旧愿望导出文件" hidden>
   <button class="account-logout" type="button" disabled>退出登录</button>
@@ -339,14 +340,15 @@ dialog .jar-scene h2 { font: italic normal clamp(2.7rem,6vw,4rem)/1.1 Georgia,se
         <h3 id="memory-title"></h3>
         <time class="memory-time"></time><p class="memory-partner" hidden></p>
         <div class="memory-content"></div>
-        <div class="memory-actions"><button class="close-memory" type="button">折好，放回罐中</button></div>
+        <div class="memory-actions"><button class="close-memory" type="button">折好，放回罐中</button><button class="complete-wish" type="button">这个愿望实现了</button></div>
+        <output class="completion-status" role="status"></output>
       </article>
     </div>
   </section>
   <div class="arrival-scene" aria-hidden="true" hidden><canvas class="surf" aria-hidden="true"></canvas></div>
   <div class="starlight-cloud" aria-hidden="true"></div>
   <img class="paper-star-flight" aria-hidden="true" src="assets/paper-star.png" hidden>
-  <button class="close" type="button" aria-label="返回岁月航图" hidden>×</button>
+  <button class="close" type="button" aria-label="返回海滩" hidden>×</button>
 </dialog>
 
 <script src="wish-store.js"></script>

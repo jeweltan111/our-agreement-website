@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Promise Jar · 星海与约定</title>
+  <link rel="stylesheet" href="/jar/jar-animation.css">
+  <link rel="stylesheet" href="beach.css">
+</head>
+<body>
+  <main class="shore" aria-label="星空下的愿望海滩">
+    <div class="shore-painting" aria-hidden="true"><canvas class="shore-water"></canvas></div>
+    <div class="ambient-stars" aria-hidden="true"></div>
+    <header class="shore-header">
+      <div><a class="shore-brand" href="/?intro=1">Promise Jar.</a><p class="shore-owner">正在打开你的海滩……</p></div>
+      <nav aria-label="海滩导航"><a class="open-chart-link" href="/beach/?view=chart">岁月航图</a><a href="/?manage=1">珍藏册</a><button class="shore-logout" type="button">退出登录</button></nav>
+    </header>
+    <h1 class="shore-poem">让认真许过的愿望，<br>成为夜空里的一颗星。</h1>
+    <div class="night-stars" aria-label="已经实现的愿望星空"></div>
+    <div class="beach-jar-anchor">
+      <button class="beach-jar-button" type="button" aria-label="打开许愿瓶里的岁月航图" disabled>
+        <span class="jar-art" aria-hidden="true">
+          <img class="jar-layer jar-body-layer" src="/jar/assets/jar-glass.png" alt="">
+          <img class="jar-cork-layer" src="/jar/assets/jar-cork.png" alt="">
+          <span class="chart-scroll">
+            <span class="chart-scroll-paper">
+              <svg viewBox="0 0 80 100" aria-hidden="true"><path class="chart-mini-land" d="m9 57 7-7 9 2 4 9-8 7-11-3Zm30-29 9-6 11 4 5 10-10 8-13-5Zm8 43 11-7 11 5-2 12-15 3-7-6Z"/><path class="chart-mini-route" d="M17 59C45 69 22 38 50 32S75 52 57 75"/><path d="M14 19h16M22 11v16m-4-12 8 8m-8 0 8-8"/></svg>
+            </span><span class="chart-scroll-cap top"></span><span class="chart-scroll-cap bottom"></span>
+          </span>
+          <span class="glass-sheen"></span>
+          <img class="jar-layer jar-mouth-layer" src="/jar/assets/jar-glass.png" alt="">
+        </span>
+      </button>
+      <p class="shore-instruction">轻触瓶中的航海图，展开你的岁月</p>
+    </div>
+    <footer class="shore-footer">
+      <p class="shore-footer-note">沿着航图，寻找想珍藏的岁月</p>
+      <p class="shore-count">每一个实现的愿望，都会在这里发光。</p>
+    </footer>
+    <p class="shore-status" role="status" aria-live="polite"></p><button class="shore-retry" type="button" hidden>重新打开海滩</button>
+  </main>
+  <section class="near-view" aria-label="岁月航图与年份愿望罐" hidden>
+    <p class="near-status" role="status">正在展开瓶中的岁月航图……</p>
+    <iframe class="jar-frame" title="岁月航图、年份愿望罐与信纸" src="about:blank"></iframe>
+    <button class="return-shore" type="button" aria-label="返回海滩">返回海滩</button>
+  </section>
+  <img class="sky-flight" src="/jar/assets/paper-star.png" alt="" hidden>
+  <dialog id="sky-note" aria-labelledby="sky-note-title"><article tabindex="-1">
+    <p class="sky-note-kicker">✦ 已经实现的愿望</p><h2 id="sky-note-title"></h2>
+    <p class="sky-note-era"></p><p class="sky-note-time"></p><p class="sky-note-partner" hidden></p><div class="sky-note-text"></div>
+    <button class="close-sky-note" type="button">回到星空</button>
+  </article></dialog>
+  <script src="/jar/wish-store.js"></script><script src="/jar/account-api.js"></script><script src="beach-water.js"></script><script src="beach.js"></script>
+</body></html>

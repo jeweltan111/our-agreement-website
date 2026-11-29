@@ -25,6 +25,8 @@ public class SecurityConfig {
         http
                 // 目前项目使用 HttpSession 自己管理登录状态
                 .csrf(csrf -> csrf.disable())
+                // The beach embeds our own jar view; other origins remain blocked.
+                .headers(headers -> headers.frameOptions(options -> options.sameOrigin()))
 
                 .authorizeHttpRequests(auth -> auth
 

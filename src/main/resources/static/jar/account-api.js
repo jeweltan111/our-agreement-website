@@ -17,7 +17,10 @@ globalThis.PromiseJarAccount = (() => {
     const response = await fetch(path,{credentials:'same-origin',cache:'no-store',...options});
     if(response.status===401) {
       const error = new Error('登录已失效，请重新登录。'); error.status=401;
-      location.replace('/index.html?next=jar');
+      if(typeof window!=='undefined' && window.parent!==window && new URLSearchParams(location.search).get('embed')==='beach') {
+        parent.postMessage({type:'promisejar:session-expired',token:new URLSearchParams(location.search).get('viewToken')},location.origin);
+      }
+      location.replace('/index.html?next=beach');
       throw error;
     }
     if(!response.ok) {
@@ -31,12 +34,12 @@ globalThis.PromiseJarAccount = (() => {
   function normalize(record) {
     const original=record.imported ? record.originalCreatedAt : record.createdAt;
     const createdAt = original && !/(Z|[+-]\d\d:\d\d)$/.test(original) ? original+'+08:00' : original;
-    return {id:String(record.id),title:record.title,text:record.description,createdAt:createdAt||null,eraKey:record.eraKey,partner:record.partnerId == null ? null : {id:String(record.partnerId),name:record.partnerName,type:record.partnerType}};
+    return {id:String(record.id),title:record.title,text:record.description,createdAt:createdAt||null,eraKey:record.eraKey,status:record.status,completedAt:record.completedAt||null,partner:record.partnerId == null ? null : {id:String(record.partnerId),name:record.partnerName,type:record.partnerType}};
   }
   function readDraft(era) {
     try {
       const saved=JSON.parse(localStorage.getItem(draftKey(era))||'{}');
-      return {draft:typeof saved.text==='string'?saved.text:'',draftTitle:typeof saved.title==='string'?saved.title:'',requestId:typeof saved.requestId==='string'?saved.requestId:null,draftPartner:saved.partner||null};
+      return {draft:typeof saved.text==='string'?saved.text:'',draftTitle:typeof saved.title==='string'?saved.title:'',requestId:typeof saved.requestId==='string'?saved.requestId:null,draftPartner:saved.partner||null,draftPartnerForm:saved.partnerForm?.version === 1 ? saved.partnerForm : null};
     } catch { return {draft:'',draftTitle:'',requestId:null}; }
   }
   async function init() {
@@ -47,7 +50,15 @@ globalThis.PromiseJarAccount = (() => {
     requireEra(era);
     const records=await request('/api/promises?eraKey='+encodeURIComponent(era),{signal});
     if(!Array.isArray(records)) throw new Error('愿望数据格式异常，请重新读取。');
-    return {version:2,wishes:records.map(normalize),...readDraft(era)};
+    return {version:2,wishes:records.filter(record=>record.status!=='COMPLETED').map(normalize),...readDraft(era)};
+  }
+  async function list(signal) {
+    const records=await request('/api/promises',{signal});
+    if(!Array.isArray(records)) throw new Error('愿望数据格式异常，请重新读取。');
+    return records.map(normalize);
+  }
+  async function complete(id,signal) {
+    return normalize(await request('/api/promises/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'COMPLETED'}),signal}));
   }
   async function get(id,signal) {
     return normalize(await request('/api/promises/'+encodeURIComponent(id),{signal}));
@@ -59,8 +70,8 @@ globalThis.PromiseJarAccount = (() => {
     if(source) { payload.imported=true; payload.originalCreatedAt=source.createdAt||null; }
     return normalize(await request('/api/promises',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal}));
   }
-  function writeDraft(era,{text,title,requestId,partner}) {
-    localStorage.setItem(draftKey(era),JSON.stringify({text,title,requestId,partner}));
+  function writeDraft(era,{text,title,requestId,partner,partnerForm}) {
+    localStorage.setItem(draftKey(era),JSON.stringify({text,title,requestId,partner,partnerForm}));
   }
   function clearDraft(era) {
     try { localStorage.removeItem(draftKey(era)); } catch { /* The server record remains authoritative. */ }
@@ -68,7 +79,7 @@ globalThis.PromiseJarAccount = (() => {
   async function logout() {
     await request('/api/auth/logout',{method:'POST'});
     broadcast(null);
-    location.replace('/index.html?next=jar');
+    location.replace('/?intro=1');
   }
   async function importFile(file,onProgress) {
     const content=JSON.parse(await file.text());
@@ -95,5 +106,5 @@ globalThis.PromiseJarAccount = (() => {
     }
     return items.length;
   }
-  return Object.freeze({init,load,get,save,writeDraft,clearDraft,logout,importFile,draftKey,normalize});
+  return Object.freeze({init,load,list,get,save,complete,writeDraft,clearDraft,logout,importFile,draftKey,normalize});
 })();

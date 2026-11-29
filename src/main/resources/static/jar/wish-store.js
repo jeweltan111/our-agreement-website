@@ -18,7 +18,7 @@ globalThis.PromiseJarData = (() => {
       if (data.version !== 2 || !Array.isArray(data.wishes) || typeof data.draft !== 'string') {
         throw new Error('Invalid wish archive');
       }
-      return {...data, draftTitle: data.draftTitle || '', wishes: data.wishes.map(w => ({...w,title:titleFor(w)}))};
+      return {...data, draftTitle: data.draftTitle || '', draftPartnerForm:data.draftPartnerForm?.version === 1 ? data.draftPartnerForm : null, wishes: data.wishes.map(w => ({...w,title:titleFor(w)}))};
     }
     const latest = storage.getItem('promisejar.wish.' + era) || '';
     const count = Math.max(0, Math.floor(Number(storage.getItem('promisejar.stars.' + era)) || 0));
@@ -38,7 +38,7 @@ globalThis.PromiseJarData = (() => {
     if (!text.trim()) throw new Error('Empty wish');
     const data = load(storage, era);
     if (data.wishes.some(w => w.id === id)) return data;
-    const next = {...data, draft: '', draftTitle:'', draftPartner:null, wishes: [...data.wishes, {id, text, createdAt,title:titleFor({title,text}),partner}]};
+    const next = {...data, draft: '', draftTitle:'', draftPartner:null, draftPartnerForm:null, wishes: [...data.wishes, {id, text, createdAt,title:titleFor({title,text}),partner}]};
     write(storage, era, next);
     return next;
   }

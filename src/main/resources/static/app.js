@@ -8,6 +8,11 @@ const AUTH_API = "/api/auth";
 
 function showScreen(screenId) {
 
+    if (screenId === 'screen-memory') {
+        location.assign('/beach/?focus=stars');
+        return;
+    }
+
     document
         .querySelectorAll(".screen")
         .forEach(screen => {
@@ -319,23 +324,7 @@ loginForm.onsubmit = async function (e) {
         }
 
         try { localStorage.setItem('promisejar.session-event',JSON.stringify({userId:data.id,at:Date.now()})); } catch {}
-        if (new URLSearchParams(location.search).get('next') === 'jar') {
-            location.assign('/jar/');
-            return;
-        }
-
-        document
-            .getElementById("currentNickname")
-            .textContent =
-            data.nickname;
-
-        loginForm.reset();
-
-        showScreen("screen-menu");
-
-        showToast(
-            `欢迎回来，${data.nickname} 👋`
-        );
+        location.assign('/beach/');
 
     } catch (error) {
 
@@ -522,7 +511,7 @@ function renderPromises(promises) {
 
         list.innerHTML = `
             <div class="promise-card empty-promise-card">
-                <div class="empty-jar">🫙</div>
+                <div class="empty-jar" aria-hidden="true">✦</div>
                 <p>
                     罐子里还没有约定，
                     去创建第一个吧。
@@ -553,13 +542,18 @@ function renderPromises(promises) {
 
             <div class="promise-info">
 
+                ${p.partnerId != null && p.partnerName
+                ? `<span>与 ${escapeHtml(p.partnerName)} 的约定</span>`
+                : ""
+            }
+
                 ${p.location
-                ? `<span>📍 ${escapeHtml(p.location)}</span>`
+                ? `<span>地点 · ${escapeHtml(p.location)}</span>`
                 : ""
             }
 
                 ${p.promiseDate
-                ? `<span>📅 ${escapeHtml(p.promiseDate)}</span>`
+                ? `<span>约定日期 · ${escapeHtml(p.promiseDate)}</span>`
                 : ""
             }
 
@@ -610,7 +604,18 @@ document
 
         e.preventDefault();
 
+        const partnerSelect = document.getElementById("promisePartner");
+        if (partnerSelect.disabled) {
+            showToast("约定对象正在加载，请稍后再保存");
+            return;
+        }
+
         const payload = {
+
+            partnerId:
+                partnerSelect.value
+                    ? Number(partnerSelect.value)
+                    : null,
 
             title:
                 document
@@ -737,19 +742,23 @@ async function viewPromise(id) {
             .textContent =
             promise.description || "没有填写约定内容";
 
+        const detailPartner = document.getElementById("detailPartner");
+        detailPartner.hidden = promise.partnerId == null || !promise.partnerName;
+        detailPartner.textContent = detailPartner.hidden ? "" : `与 ${promise.partnerName} 的约定`;
+
         document
             .getElementById("detailLocation")
             .textContent =
             promise.location
-                ? `📍 ${promise.location}`
-                : "📍 未设置地点";
+                ? `地点 · ${promise.location}`
+                : "地点 · 未设置";
 
         document
             .getElementById("detailDate")
             .textContent =
             promise.promiseDate
-                ? `📅 ${promise.promiseDate}`
-                : "📅 未设置日期";
+                ? `约定日期 · ${promise.promiseDate}`
+                : "约定日期 · 未设置";
 
         document
             .getElementById("detailStatus")
@@ -1105,7 +1114,7 @@ async function loadPartners() {
 
     list.innerHTML = `
         <div class="partner-empty">
-            <div class="partner-empty-icon">⏳</div>
+            <div class="partner-empty-icon" aria-hidden="true">✧</div>
             <p>正在加载约定对象...</p>
         </div>
     `;
@@ -1172,7 +1181,7 @@ function renderPartners(partners) {
 
         list.innerHTML = `
             <div class="partner-empty">
-                <div class="partner-empty-icon">🫙</div>
+                <div class="partner-empty-icon" aria-hidden="true">✦</div>
                 <p>还没有约定对象。</p>
                 <p>创建一个，开始保存你们之间的故事吧。</p>
             </div>
@@ -1188,13 +1197,13 @@ function renderPartners(partners) {
         card.className = "partner-card";
 
         const icon =
-            partner.type === "CHARACTER" ? "🌙" : "🌷";
+            partner.type === "CHARACTER" ? "☾" : "❋";
 
         card.innerHTML = `
 
             <div class="partner-card-main">
 
-                <div class="partner-avatar">
+                <div class="partner-avatar" aria-hidden="true">
                     ${icon}
                 </div>
 
@@ -1574,6 +1583,10 @@ async function loadPromisePartners() {
         return;
     }
 
+    const previousPartner = select.value;
+    select.disabled = true;
+    select.innerHTML = '<option value="">暂不选择约定对象</option>';
+
     try {
         const response = await fetch("/api/partners", {
             method: "GET",
@@ -1586,10 +1599,6 @@ async function loadPromisePartners() {
 
         const partners = await response.json();
 
-        // 保留默认选项，清除之前加载的对象
-        select.innerHTML =
-            '<option value="">暂不选择约定对象</option>';
-
         partners.forEach(partner => {
             const option = document.createElement("option");
 
@@ -1600,10 +1609,15 @@ async function loadPromisePartners() {
             select.appendChild(option);
         });
 
+        select.value = partners.some(partner => String(partner.id) === previousPartner)
+            ? previousPartner : "";
+
     } catch (error) {
         console.error("加载约定对象失败：", error);
 
         showToast("约定对象加载失败，请稍后重试");
+    } finally {
+        select.disabled = false;
     }
 }
 /* =========================
@@ -1650,10 +1664,9 @@ function playAboutAnimation() {
 // Return to the account jar after login without accepting arbitrary redirect URLs.
 document.addEventListener('DOMContentLoaded', async () => {
     const user = await checkLogin();
-    if (new URLSearchParams(location.search).get('next') === 'jar') {
-        if (user) location.replace('/jar/');
-        else showScreen('screen-auth');
-    } else if (user) {
+    const route = new URLSearchParams(location.search);
+    if (route.get('manage') === '1' && user) {
         showScreen('screen-menu');
-    }
+    } else if(user && route.get('intro') !== '1') location.replace('/beach/');
+    else if(route.has('next')) showScreen('screen-auth');
 });

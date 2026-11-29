@@ -1,0 +1,80 @@
+:root { color-scheme:dark; --shore-cream:#f4e5be; }
+* { box-sizing:border-box; }
+body { margin:0; background:#092638; color:var(--shore-cream); font:16px/1.8 'Songti SC',SimSun,Georgia,serif; }
+button,a,select { -webkit-tap-highlight-color:transparent; }
+button { font:inherit; cursor:pointer; }
+button:disabled { cursor:wait; }
+button:focus-visible,a:focus-visible,select:focus-visible { outline:2px solid #f6dca0; outline-offset:5px; }
+[hidden] { display:none!important; }
+.shore { position:relative; isolation:isolate; height:100svh; min-height:600px; overflow:hidden; }
+.shore-painting { position:absolute; z-index:-2; inset:0; background:#092638 url('assets/night-beach-v1.png') center center/cover no-repeat; transition:transform .9s ease,filter .9s ease; }
+.shore-water { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.ambient-stars { position:absolute; inset:0; pointer-events:none; }
+.ambient-star { position:absolute; width:2px; height:2px; border-radius:50%; background:#f8e8b7; box-shadow:0 0 5px #f6dd9e77; opacity:.2; animation:shore-twinkle var(--duration,6s) ease-in-out var(--delay,0s) infinite alternate; }
+@keyframes shore-twinkle { from{opacity:.15;transform:scale(.75);}to{opacity:.8;transform:scale(1.15);} }
+.shore[inert] .ambient-star,.shore[inert] .night-star { animation-play-state:paused; }
+.shore::after { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(#041b2b50,transparent 30%,transparent 80%,#27332930); pointer-events:none; }
+.shore-header { position:absolute; z-index:3; top:0; inset-inline:5%; padding:22px 0 12px; display:flex; justify-content:space-between; align-items:flex-start; gap:25px; border-bottom:1px solid #f4e5be33; }
+.shore-brand { color:var(--shore-cream); text-decoration:none; font:italic 32px/1.2 Georgia,serif; letter-spacing:-.04em; }
+.shore-owner { margin:8px 0 0; font-size:14px; letter-spacing:.08em; }
+.shore-header nav { display:flex; gap:25px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+.shore-header nav a,.shore-logout { min-height:44px; padding:8px 0; color:var(--shore-cream); text-decoration:none; border:0; background:none; font:inherit; font-size:15px; }
+.shore-header nav a:hover,.shore-logout:hover { text-decoration:underline; text-underline-offset:6px; }
+.shore-poem { position:absolute; left:7%; top:22%; margin:0; color:#e8dcb5; font-size:clamp(18px,2.1vw,28px); font-weight:400; letter-spacing:.12em; line-height:1.9; pointer-events:none; text-shadow:0 2px 16px #082231; }
+.night-stars { position:absolute; inset:0; pointer-events:none; }
+.night-star { position:absolute; width:34px; height:34px; padding:0; border:0; color:#fff2c2; background:transparent; transform:translate(-50%,-50%); pointer-events:auto; font:25px/1 Georgia,serif; filter:drop-shadow(0 0 7px #f9d78e); animation:night-breathe 4s ease-in-out var(--delay,0s) infinite alternate; }
+.night-star:hover { scale:1.25; }
+@keyframes night-breathe { from { opacity:.75; } to { opacity:1; filter:drop-shadow(0 0 12px #f9d78e); } }
+.beach-jar-anchor { position:absolute; left:50%; bottom:7.5%; transform:translateX(-50%); text-align:center; }
+.beach-jar-button { display:block; margin:auto; padding:0; border:0; background:none; transition:transform .8s ease,opacity .6s ease; filter:drop-shadow(0 10px 12px #5e422c55); }
+.beach-jar-button .jar-art { display:block; width:clamp(160px,23svh,245px); margin:0; }
+.beach-jar-button img { display:block; }
+.chart-scroll { position:absolute; z-index:4; left:32%; top:36%; width:38%; height:43%; transform:rotate(-14deg); opacity:.85; filter:blur(.1px) saturate(.75) drop-shadow(0 2px 2px #294f4340); transition:transform .8s ease,opacity .6s; }
+.chart-scroll-paper { position:absolute; inset:5% 4%; overflow:hidden; border:1px solid #8d6e3c77; border-radius:3px; background:#e0c38e url('/jar/assets/letter-parchment.webp') center/cover; box-shadow:inset 5px 0 7px #80633b40,inset -5px 0 7px #fff1c55c; }
+.chart-scroll-paper svg { width:100%; height:100%; fill:none; stroke:#685e3e; stroke-width:1.1; }
+.chart-scroll-paper .chart-mini-land { fill:#667b6073; stroke:#66765d; stroke-width:.7; }
+.chart-scroll-paper .chart-mini-route { stroke:#8a5c39; stroke-dasharray:1 4; stroke-linecap:round; }
+.chart-scroll-cap { position:absolute; left:0; right:0; height:12%; border:1px solid #8b704b85; border-radius:45%; background:linear-gradient(#c4a46c,#f5dfae 45%,#b78e52); box-shadow:0 2px 3px #5c452938; }
+.chart-scroll-cap.top { top:0; }.chart-scroll-cap.bottom { bottom:0; }
+.shore.near .chart-scroll { transform:translateY(-130%) rotate(0) scale(1.15); opacity:0; }
+.shore-instruction { margin:14px -70px 0; color:#253d35; font-size:15px; letter-spacing:.07em; text-shadow:0 1px 5px #ffeab3; }
+.shore-footer { position:absolute; z-index:2; bottom:15px; inset-inline:5%; display:flex; align-items:center; justify-content:space-between; gap:20px; color:#263f39; font-size:14px; }
+.shore-footer-note { margin:0; }
+.shore-count { margin:0; text-shadow:0 1px 4px #f9e0a4; }
+.shore-status { position:absolute; z-index:4; top:110px; left:50%; max-width:85%; transform:translateX(-50%); margin:0; color:#ffefc6; font-size:15px; text-align:center; text-shadow:0 2px 10px #042638; }
+.shore-status:empty { display:none; }
+.shore-retry { position:absolute; z-index:5; top:165px; left:50%; transform:translateX(-50%); padding:8px 18px; background:#365948; color:#fff1d4; border:1px solid #c4bb92; border-radius:3px; }
+.near-view { position:fixed; z-index:10; inset:0; background:transparent; }
+.jar-frame { width:100%; height:100%; border:0; opacity:0; transition:opacity .6s; }
+.near-view.ready .jar-frame { opacity:1; }
+.near-view[data-view="map"].ready .jar-frame { transform-origin:var(--chart-origin-x,50%) var(--chart-origin-y,75%); animation:chart-unroll .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes chart-unroll { from {transform:scale(.15,.05) rotate(-7deg);opacity:0;clip-path:inset(10% 18% round 18px);} 50%{opacity:1;clip-path:inset(2% 4% round 7px);} to{transform:none;opacity:1;clip-path:inset(0 round 0);} }
+.near-status { position:absolute; top:45%; width:100%; margin:0; text-align:center; color:#f4e5be; }
+.near-view.ready .near-status { display:none; }
+.return-shore { position:absolute; z-index:2; top:max(16px,env(safe-area-inset-top)); right:18px; min-height:44px; padding:9px 17px; border:1px solid #6f7b6066; border-radius:4px; color:#315343; background:#f1dfb8ed; }
+.shore.near .shore-painting { transform:scale(1.18); filter:blur(4px); }
+.shore.near .beach-jar-button { transform:scale(2.7); opacity:0; }
+.sky-flight { position:fixed; z-index:15; width:38px; height:38px; object-fit:contain; pointer-events:none; filter:drop-shadow(0 0 11px #fff3b4); }
+#sky-note { color-scheme:light; width:min(640px,94vw); max-height:85svh; padding:0; color:#2f5144; background:#e9ce99 url('/jar/assets/letter-parchment.webp') center/111% 138%; border:1px solid #9b774f73; border-radius:3px 12px 5px 3px; box-shadow:0 24px 80px #07192b88; }
+#sky-note::backdrop { background:#071d31b3; backdrop-filter:blur(5px); }
+#sky-note article { padding:32px clamp(24px,5vw,45px) 36px; background:url('/jar/assets/letter-ocean-v1.png') left bottom/85% auto no-repeat; }
+.sky-note-kicker,.sky-note-time,.sky-note-era { color:#665f44; font-size:14px; }
+#sky-note h2 { font-size:28px; font-weight:400; line-height:1.6; overflow-wrap:anywhere; }
+.sky-note-text { margin:25px 0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:18px; line-height:2; }
+.close-sky-note { display:block; margin-left:auto; padding:10px 20px; border:1px solid #385c44; border-radius:3px; background:#365948; color:#fff1d4; }
+@media(max-width:640px) {
+  .shore { min-height:650px; }
+  .shore-painting { background-position:52% center; }
+  .shore-header { padding-top:18px; gap:12px; inset-inline:6%; }
+  .shore-brand { font-size:27px; }
+  .shore-owner { font-size:13px; }
+  .shore-header nav { gap:6px 16px; max-width:150px; }
+  .shore-header nav a,.shore-logout { font-size:14px; min-height:38px; padding:6px 0; }
+  .shore-poem { top:23%; left:8%; font-size:18px; }
+  .beach-jar-anchor { bottom:13%; }
+  .beach-jar-button .jar-art { width:150px; }
+  .shore-footer { align-items:flex-start; gap:7px; flex-direction:column; bottom:12px; inset-inline:6%; }
+  .shore-count { font-size:13px; }
+  .shore-status { top:130px; }
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }

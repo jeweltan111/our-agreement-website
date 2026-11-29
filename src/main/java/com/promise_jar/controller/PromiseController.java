@@ -17,7 +17,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -156,7 +159,7 @@ public class PromiseController {
   @PutMapping("/{id}")
   public ResponseEntity<Promise> updatePromise(
       @PathVariable Long id,
-      @RequestBody Promise newPromise,
+      @RequestBody Map<String, Object> updates,
       HttpSession session) {
 
     Long userId = (Long) session.getAttribute("USER_ID");
@@ -167,7 +170,27 @@ public class PromiseController {
           .build();
     }
 
-    if (newPromise.getEraKey() != null && !ERAS.contains(newPromise.getEraKey())) {
+    if (updates == null) return ResponseEntity.badRequest().build();
+    for (String field : List.of("title", "description")) {
+      if (updates.containsKey(field) && (!(updates.get(field) instanceof String text)
+          || text.isBlank() || text.length() > (field.equals("title") ? 255 : 5000))) {
+        return ResponseEntity.badRequest().build();
+      }
+    }
+    if (updates.get("location") != null && (!(updates.get("location") instanceof String text)
+        || text.length() > 255)) return ResponseEntity.badRequest().build();
+    if (updates.get("eraKey") != null && !ERAS.contains(updates.get("eraKey")))
+      return ResponseEntity.badRequest().build();
+    final LocalDate promiseDate;
+    final PromiseStatus status;
+    try {
+      Object date = updates.get("promiseDate");
+      if (date != null && !(date instanceof String)) return ResponseEntity.badRequest().build();
+      promiseDate = date == null || date.equals("") ? null : LocalDate.parse((String) date);
+      Object state = updates.get("status");
+      if (updates.containsKey("status") && !(state instanceof String)) return ResponseEntity.badRequest().build();
+      status = state == null ? null : PromiseStatus.valueOf((String) state);
+    } catch (IllegalArgumentException | DateTimeParseException invalid) {
       return ResponseEntity.badRequest().build();
     }
 
@@ -175,17 +198,16 @@ public class PromiseController {
         .filter(promise -> promise.getCreator() != null
             && promise.getCreator().getId().equals(userId))
         .map(existingPromise -> {
-          existingPromise.setTitle(newPromise.getTitle());
-          existingPromise.setDescription(newPromise.getDescription());
-          existingPromise.setLocation(newPromise.getLocation());
-          existingPromise.setPromiseDate(newPromise.getPromiseDate());
-          if (newPromise.getEraKey() != null) existingPromise.setEraKey(newPromise.getEraKey());
-
-          if (newPromise.getStatus() != null) {
-            existingPromise.setStatus(newPromise.getStatus());
-          }
-          if (newPromise.getCompletedAt() != null) {
-            existingPromise.setCompletedAt(newPromise.getCompletedAt());
+          if (updates.containsKey("title")) existingPromise.setTitle(((String) updates.get("title")).trim());
+          if (updates.containsKey("description")) existingPromise.setDescription((String) updates.get("description"));
+          if (updates.containsKey("location")) existingPromise.setLocation((String) updates.get("location"));
+          if (updates.containsKey("promiseDate")) existingPromise.setPromiseDate(promiseDate);
+          if (updates.containsKey("eraKey")) existingPromise.setEraKey((String) updates.get("eraKey"));
+          if (status != null) {
+            existingPromise.setStatus(status);
+            if (status == PromiseStatus.COMPLETED) {
+              if (existingPromise.getCompletedAt() == null) existingPromise.setCompletedAt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+            } else existingPromise.setCompletedAt(null);
           }
 
           Promise updatedPromise = promiseRepository.save(existingPromise);

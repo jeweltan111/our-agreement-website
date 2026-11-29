@@ -23,12 +23,18 @@ const seaArrival = globalThis.PromiseJarArrival;
 const data = globalThis.PromiseJarData;
 const partners = globalThis.PromiseJarPartners;
 const account = globalThis.PromiseJarAccount;
+const beachParams=new URLSearchParams(location.search);
+const beachEmbedded=beachParams.get('embed')==='beach' && window.parent!==window;
+const beachToken=beachParams.get('viewToken')||'';
+if(beachEmbedded)document.documentElement.dataset.beachEmbed='true';
+function beachMessage(type,detail={}){if(beachEmbedded)parent.postMessage({type,token:beachToken,...detail},location.origin);}
 const accountStatus = document.querySelector('.account-status');
 const appLoading = document.querySelector('.app-loading');
 let currentUser = null, archiveLoaded = false, loadVersion = 0, pendingWishId = null;
 let lastIsland, letterFocusTimer, draftTimer;
 let routeVersion = 0, islandKey = '', phase = 'idle';
 let selectedWishId = null, recalledWishId = null;
+let completionNode=null,completionRecord=null,completionTransferTimer;
 let archive = {version:2,wishes:[],draft:''};
 let controller = new AbortController();
 const drafts = new Map();
@@ -77,6 +83,7 @@ function resetFlow() {
   controller.abort(); controller = new AbortController();
   clearTimeout(draftTimer); clearTimeout(letterFocusTimer);
   clearAnimations();
+  clearTimeout(completionTransferTimer);completionNode=null;completionRecord=null;
   jarArt.classList.remove('cork-open','star-released','star-gone');
   dismissPeek(); recalledWishId = null;
   memoryWrap.hidden = true; memoryWrap.classList.remove('closing');
@@ -166,6 +173,9 @@ async function openMemory() {
   }
   if(signal.aborted) return;
   recalledWishId = record.id;
+  const completeButton=document.querySelector('.complete-wish');
+  completeButton.hidden=record.status==='COMPLETED';completeButton.disabled=false;
+  document.querySelector('.completion-status').textContent='';
   document.querySelector('#memory-title').textContent = data.titleFor(record);
   document.querySelector('.memory-era').textContent = 'MY '+islandKey+' · A WISH REMEMBERED';
   displayTime(document.querySelector('.memory-time'),record.createdAt);
@@ -191,9 +201,10 @@ function rememberDraft() {
   clearTimeout(draftTimer);
   if(!islandKey || !currentUser || !archiveLoaded) return;
   if(room.classList.contains('delivering')) return;
-  drafts.set(islandKey,{text:wish.value,title:wishTitle.value,requestId:pendingWishId,partner:partners.get()});
+  const draft = {text:wish.value,title:wishTitle.value,requestId:pendingWishId,partner:partners.get(),partnerForm:partners.getDraft()};
+  drafts.set(islandKey,draft);
   try {
-    account.writeDraft(islandKey,{text:wish.value,title:wishTitle.value,requestId:pendingWishId,partner:partners.get()});
+    account.writeDraft(islandKey,draft);
   } catch {
     status.textContent = '浏览器暂时无法保存草稿，请先保留你的文字。';
   }
@@ -276,8 +287,8 @@ async function saveWish(event) {
   try {
     const record = await account.save(islandKey,data.titleFor({title:wishTitle.value,text}),text,pendingWishId,signal,undefined,partners.get()?.id ?? null);
     if(signal.aborted) return;
-    archive = {...archive,wishes:[...archive.wishes.filter(w=>w.id!==record.id),record],draft:'',draftTitle:'',draftPartner:null};
-    account.clearDraft(islandKey); pendingWishId=null;
+    archive = {...archive,wishes:[...archive.wishes.filter(w=>w.id!==record.id),record],draft:'',draftTitle:'',draftPartner:null,draftPartnerForm:null};
+    account.clearDraft(islandKey); pendingWishId=null;beachMessage('promisejar:saved');
   } catch(error) {
     if(error.name==='AbortError'||error.status===401) return;
     setPhase('writing'); status.textContent=error.message+' 文字仍保留在信纸上。';
@@ -351,7 +362,7 @@ async function renderRoute() {
     archiveLoaded=true; appLoading.hidden=true;
     wish.value=drafts.get(next)?.text ?? archive.draft;
     wishTitle.value=drafts.get(next)?.title ?? archive.draftTitle ?? '';
-    partners.restore(drafts.get(next)?.partner ?? archive.draftPartner ?? null);
+    partners.restore(drafts.get(next)?.partner ?? archive.draftPartner ?? null,drafts.get(next)?.partnerForm ?? archive.draftPartnerForm ?? null);
     pendingWishId=drafts.get(next)?.requestId ?? archive.requestId ?? null;
     setPhase('idle');
     renderStoredStars(); hint.textContent='轻触星光，把愿望写成一封信';
@@ -360,18 +371,24 @@ async function renderRoute() {
   rememberDraft(); resetFlow(); islandKey=''; archiveLoaded=false; ++loadVersion; appLoading.hidden=true;
   ++routeVersion; seaArrival.stop();
   if(page.open) { page.close(); lastIsland?.focus({preventScroll:true}); }
+  if(beachEmbedded){document.documentElement.dataset.beachView='map';beachMessage('promisejar:view',{view:'map'});}
 }
 function returnToMap() {
-  if(history.state?.fromIslandMap) { history.back(); return; }
-  history.replaceState(null,'',location.pathname+location.search); renderRoute();
+  if(phase==='completing')return;
+  if(beachEmbedded){rememberDraft();beachMessage('promisejar:return');return;}
+  rememberDraft();location.assign('/beach/');
 }
 for(const island of islands) {
   island.addEventListener('click',event=>{
     if(event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault(); history.pushState({fromIslandMap:true},'',island.hash); renderRoute();
+    event.preventDefault();
+    if(beachEmbedded)history.replaceState({fromIslandMap:true},'',island.hash);
+    else history.pushState({fromIslandMap:true},'',island.hash);
+    renderRoute();
   });
 }
 window.addEventListener('wish-partner-change',()=>{ pendingWishId=null; rememberDraft(); });
+window.addEventListener('wish-partner-draft-change',()=>{ clearTimeout(draftTimer); draftTimer=setTimeout(rememberDraft,300); });
 star.addEventListener('click',openLetter);
 wish.addEventListener('input',()=>{
   pendingWishId=null; status.textContent=''; clearTimeout(draftTimer); draftTimer=setTimeout(rememberDraft,300);
@@ -382,6 +399,66 @@ wishTitle.addEventListener('input',()=>{
 peek.querySelector('.peek-close').addEventListener('click',()=>dismissPeek(true));
 peek.querySelector('.open-memory').addEventListener('click',openMemory);
 document.querySelector('.close-memory').addEventListener('click',closeMemory);
+function finishCompletedWish(){
+  if(!completionRecord)return;
+  clearTimeout(completionTransferTimer);
+  archive={...archive,wishes:archive.wishes.filter(record=>record.id!==completionRecord.id)};
+  completionNode?.remove();completionNode=null;completionRecord=null;renderStoredStars();
+}
+function recoverCompletedWish(){
+  const id=completionRecord?.id;
+  finishCompletedWish();memoryWrap.hidden=true;room.classList.remove('recalling');
+  jarArt.classList.remove('cork-open');setPhase('idle');
+  hint.textContent='愿望已实现。返回海滩后，在星空中回顾它。';
+  if(id)beachMessage('promisejar:completion-recovered',{id});
+}
+document.querySelector('.complete-wish').addEventListener('click',async()=>{
+  if(phase!=='reading'||!recalledWishId)return;
+  const id=recalledWishId,button=document.querySelector('.complete-wish'),output=document.querySelector('.completion-status');
+  const signal=controller.signal;
+  setPhase('completing');button.disabled=true;output.textContent='正在珍藏这个实现的愿望……';
+  try{
+    completionRecord=await account.complete(id,signal);
+    if(signal.aborted)return;
+    beachMessage('promisejar:completion-start',{id});
+    memoryWrap.classList.add('closing');await pause(350,signal);
+    memoryWrap.hidden=true;memoryWrap.classList.remove('closing');room.classList.remove('recalling');
+    hint.textContent='愿望实现了，让这颗星星飞向夜空。';
+    jarArt.classList.add('cork-open');await pause(1580,signal);
+    const source=savedStar(id),index=archive.wishes.findIndex(record=>record.id===id);
+    const p=data.layout(archive.wishes.length)[index]||{x:.5,y:.65,size:.14,angle:0};
+    completionNode=document.createElement('div');completionNode.className='returning-star completion-star';
+    completionNode.dataset.wishId=id;
+    completionNode.setAttribute('aria-hidden','true');
+    completionNode.style.cssText=`left:${p.x*100}%;top:${p.y*100}%;width:${p.size*100}%;height:${p.size*100}%;`;
+    starImages(completionNode);jarArt.append(completionNode);if(source)source.style.visibility='hidden';
+    await motion(completionNode,[
+      {left:p.x*100+'%',top:p.y*100+'%',transform:`translate(-50%,-50%) rotate(${p.angle}deg)`,opacity:.84},
+      {left:'50%',top:'18%',transform:'translate(-50%,-50%) rotate(-12deg)',opacity:.95,offset:.72},
+      {left:'80%',top:'8%',transform:'translate(-50%,-50%) rotate(0deg)',opacity:1}
+    ],{duration:1150,easing:'cubic-bezier(.3,.1,.4,1)'},signal);
+    completionNode.classList.add('out-of-glass');
+    const box=completionNode.getBoundingClientRect();
+    const point={x:box.left+box.width/2,y:box.top+box.height/2,size:box.width};
+    if(beachEmbedded){
+      beachMessage('promisejar:star-transfer',{id,star:point});
+      completionTransferTimer=setTimeout(()=>{if(completionRecord)recoverCompletedWish();},6500);
+    }else{
+      try{sessionStorage.setItem(`promisejar.account.${currentUser.id}.completed-flight.${id}`,JSON.stringify({x:point.x/innerWidth,y:point.y/innerHeight,size:point.size,at:Date.now()}));}catch{}
+      location.assign('/beach/?completed='+encodeURIComponent(id));
+    }
+  }catch(error){
+    if(error.name==='AbortError'||error.status===401)return;
+    if(completionRecord)recoverCompletedWish();
+    else{output.textContent=error.message;setPhase('reading');button.disabled=false;}
+  }
+});
+window.addEventListener('message',event=>{
+  if(!beachEmbedded||event.origin!==location.origin||event.source!==parent||event.data?.token!==beachToken)return;
+  if(event.data.type==='promisejar:request-return')returnToMap();
+  else if(event.data.type==='promisejar:star-received'&&event.data.id===completionRecord?.id)finishCompletedWish();
+  else if(event.data.type==='promisejar:transfer-failed'&&event.data.id===completionRecord?.id)recoverCompletedWish();
+});
 page.addEventListener('pointerdown',event=>{
   if(phase==='idle' && !event.target.closest('.stored-star,.wish-peek')) dismissPeek();
 });
@@ -425,6 +502,7 @@ async function bootAccountJar() {
     document.querySelector('.import-wishes').disabled=false;
     appLoading.hidden=true;
     await renderRoute();
+    if(beachEmbedded)beachMessage('promisejar:ready',{view:page.open?'jar':'map'});
   } catch(error) {
     if(error.status===401) return;
     appLoading.hidden=true; document.querySelector('.map').inert=true;
@@ -433,6 +511,7 @@ async function bootAccountJar() {
 }
 
 function beginTide() {
+  if(beachEmbedded){document.documentElement.dataset.beachView='jar';beachMessage('promisejar:view',{view:'jar',era:islandKey});}
   const current = ++routeVersion;
   clearTimeout(letterFocusTimer);
   room.hidden = true;
