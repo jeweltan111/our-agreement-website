@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Promise Jar - MySQL（需先启动数据库）",
+      "request": "launch",
+      "mainClass": "com.promise_jar.AccountPreviewApplication",
+      "classPaths": ["$Test"],
+      "args": ["--promisejar.preview.database=mysql", "--server.port=8083"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "shortenCommandLine": "argfile"
+    },
+    {
+      "type": "java",
+      "name": "Promise Jar - 独立H2预览（与MySQL数据分开）",
+      "request": "launch",
+      "mainClass": "com.promise_jar.AccountPreviewApplication",
+      "classPaths": ["$Test"],
+      "args": ["--server.port=8083"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "shortenCommandLine": "argfile"
+    }
+  ]
+}

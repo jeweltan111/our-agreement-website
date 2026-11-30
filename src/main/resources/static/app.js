@@ -1,6 +1,20 @@
 const API_URL = "/api/promises";
 const AUTH_API = "/api/auth";
 
+async function readAuthResponse(response) {
+    const text = await response.text();
+    try { return JSON.parse(text); }
+    catch { return { message: text }; }
+}
+
+function setAuthPending(form, pending) {
+    const button = form.querySelector('button[type="submit"]');
+    button.dataset.label ||= button.textContent;
+    button.disabled = pending;
+    button.textContent = pending ? '正在连接，请稍候…' : button.dataset.label;
+    form.setAttribute('aria-busy', String(pending));
+}
+
 
 // =====================================================
 // 页面切换
@@ -179,6 +193,7 @@ document
 registerForm.onsubmit = async function (e) {
 
     e.preventDefault();
+    if (registerForm.getAttribute('aria-busy') === 'true') return;
 
     const username =
         document
@@ -204,6 +219,7 @@ registerForm.onsubmit = async function (e) {
         return;
     }
 
+    setAuthPending(registerForm, true);
     try {
 
         const response =
@@ -227,8 +243,7 @@ registerForm.onsubmit = async function (e) {
                 }
             );
 
-        const data =
-            await response.json().catch(() => ({}));
+        const data = await readAuthResponse(response);
 
         if (!response.ok) {
 
@@ -261,6 +276,8 @@ registerForm.onsubmit = async function (e) {
 
         showToast("无法连接服务器");
 
+    } finally {
+        setAuthPending(registerForm, false);
     }
 
 };
@@ -273,6 +290,7 @@ registerForm.onsubmit = async function (e) {
 loginForm.onsubmit = async function (e) {
 
     e.preventDefault();
+    if (loginForm.getAttribute('aria-busy') === 'true') return;
 
     const username =
         document
@@ -285,6 +303,7 @@ loginForm.onsubmit = async function (e) {
             .getElementById("loginPassword")
             .value;
 
+    setAuthPending(loginForm, true);
     try {
 
         const response =
@@ -307,8 +326,7 @@ loginForm.onsubmit = async function (e) {
                 }
             );
 
-        const data =
-            await response.json().catch(() => ({}));
+        const data = await readAuthResponse(response);
 
         if (!response.ok) {
 
@@ -332,6 +350,8 @@ loginForm.onsubmit = async function (e) {
 
         showToast("无法连接服务器");
 
+    } finally {
+        setAuthPending(loginForm, false);
     }
 
 };
