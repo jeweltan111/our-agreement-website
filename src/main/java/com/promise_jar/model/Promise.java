@@ -157,6 +157,20 @@ public class Promise {
         this.partner = partner;
     }
 
+    public Long authorId() { return creator == null ? null : creator.getId(); }
+
+    @Transient
+    public String getSenderNickname() { return getLinkedUserId() == null ? null : creator.getNickname(); }
+
+    @Transient
+    public Long getLinkedUserId() {
+        return partner == null || partner.getLinkedUser() == null ? null : partner.getLinkedUser().getId();
+    }
+
+    public boolean visibleTo(Long userId) {
+        return userId != null && (userId.equals(authorId()) || userId.equals(getLinkedUserId()));
+    }
+
     // Expose only display data; the related entity includes private account information.
     @Transient
     public Long getPartnerId() { return partner == null ? null : partner.getId(); }

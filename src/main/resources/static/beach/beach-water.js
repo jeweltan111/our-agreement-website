@@ -49,7 +49,7 @@
     const band=Math.max(2,Math.round(dpr*2.2));
     for(let y=seaTop;y<seaBottom;y+=band){
       const depth=Math.max(0,Math.min(1,(y-seaTop)/Math.max(1,seaBottom-seaTop)));
-      const strength=Math.sin(depth*Math.PI*.8)*dpr;
+      const strength=Math.sin(depth*Math.PI*.8)*dpr*1.22;
       const dy=Math.sin(y/(17*dpr)-elapsed*.75)*1.35*strength;
       const dx=(Math.sin(y/(34*dpr)-elapsed*.44)*1.8+Math.sin(elapsed*.28)*.45)*strength;
       const sy=Math.max(0,Math.min(height-band-1,y+dy));

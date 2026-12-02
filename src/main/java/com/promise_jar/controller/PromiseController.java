@@ -64,9 +64,7 @@ public class PromiseController {
     if (eraKey != null && !ERAS.contains(eraKey)) {
       return ResponseEntity.badRequest().build();
     }
-    List<Promise> promises = eraKey == null
-        ? promiseRepository.findByCreatorId(userId)
-        : promiseRepository.findByCreatorIdAndEraKeyOrderByCreatedAtAscIdAsc(userId, eraKey);
+    List<Promise> promises = promiseRepository.visibleTo(userId, eraKey);
 
     return ResponseEntity.ok(promises);
   }
@@ -86,8 +84,7 @@ public class PromiseController {
     }
 
     return promiseRepository.findById(id)
-        .filter(promise -> promise.getCreator() != null
-            && promise.getCreator().getId().equals(userId))
+        .filter(promise -> promise.visibleTo(userId))
         .map(ResponseEntity::ok)
         .orElse(ResponseEntity.notFound().build());
   }
@@ -156,6 +153,7 @@ public class PromiseController {
   }
 
   @Operation(summary = "修改约定", description = "修改当前登录用户拥有的约定")
+  @org.springframework.transaction.annotation.Transactional
   @PutMapping("/{id}")
   public ResponseEntity<Promise> updatePromise(
       @PathVariable Long id,
@@ -194,10 +192,14 @@ public class PromiseController {
       return ResponseEntity.badRequest().build();
     }
 
-    return promiseRepository.findById(id)
-        .filter(promise -> promise.getCreator() != null
-            && promise.getCreator().getId().equals(userId))
+    return promiseRepository.lockById(id)
+        .filter(promise -> userId.equals(promise.authorId()))
         .map(existingPromise -> {
+          if (existingPromise.getLinkedUserId() != null && status != null
+              && status != existingPromise.getStatus()
+              && (status == PromiseStatus.COMPLETED || existingPromise.getStatus() == PromiseStatus.COMPLETED)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).<Promise>build();
+          }
           if (updates.containsKey("title")) existingPromise.setTitle(((String) updates.get("title")).trim());
           if (updates.containsKey("description")) existingPromise.setDescription((String) updates.get("description"));
           if (updates.containsKey("location")) existingPromise.setLocation((String) updates.get("location"));

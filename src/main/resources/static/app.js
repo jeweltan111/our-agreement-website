@@ -1,5 +1,6 @@
 const API_URL = "/api/promises";
 const AUTH_API = "/api/auth";
+let signedInId = null;
 
 async function readAuthResponse(response) {
     const text = await response.text();
@@ -22,11 +23,6 @@ function setAuthPending(form, pending) {
 
 function showScreen(screenId) {
 
-    if (screenId === 'screen-memory') {
-        location.assign('/beach/?focus=stars');
-        return;
-    }
-
     document
         .querySelectorAll(".screen")
         .forEach(screen => {
@@ -42,10 +38,7 @@ function showScreen(screenId) {
 
     window.scrollTo(0, 0);
 
-    // 打开创建约定页面时，加载约定对象
-    if (screenId === "screen-create") {
-        loadPromisePartners();
-    }
+    if (screenId === "screen-list") loadPromises();
 
     // 打开约定对象管理页面时，刷新对象列表
     if (screenId === "screen-partners") {
@@ -341,8 +334,10 @@ loginForm.onsubmit = async function (e) {
             return;
         }
 
+        signedInId = data.id;
         try { localStorage.setItem('promisejar.session-event',JSON.stringify({userId:data.id,at:Date.now()})); } catch {}
-        location.assign('/beach/');
+        const destination = managementScreen();
+        location.assign(destination ? location.pathname + location.search : '/beach/');
 
     } catch (error) {
 
@@ -355,49 +350,6 @@ loginForm.onsubmit = async function (e) {
     }
 
 };
-
-
-// =====================================================
-// 退出登录
-// =====================================================
-
-document
-    .getElementById("logoutBtn")
-    .onclick = async function () {
-
-        try {
-
-            const response =
-                await fetch(
-                    `${AUTH_API}/logout`,
-                    {
-                        method: "POST",
-                        credentials: "same-origin"
-                    }
-                );
-
-            if (response.ok) {
-
-                try { localStorage.setItem('promisejar.session-event',JSON.stringify({userId:null,at:Date.now()})); } catch {}
-                showToast("已经退出登录");
-
-                setTimeout(() => {
-
-                    showScreen("screen-intro");
-
-                }, 500);
-
-            }
-
-        } catch (error) {
-
-            console.error(error);
-
-            showToast("退出登录失败");
-
-        }
-
-    };
 
 
 // =====================================================
@@ -444,11 +396,7 @@ async function checkLogin() {
         const user =
             await response.json();
 
-        document
-            .getElementById("currentNickname")
-            .textContent =
-            user.nickname;
-
+        signedInId = user.id;
         return user;
 
     } catch (error) {
@@ -533,8 +481,7 @@ function renderPromises(promises) {
             <div class="promise-card empty-promise-card">
                 <div class="empty-jar" aria-hidden="true">✦</div>
                 <p>
-                    罐子里还没有约定，
-                    去创建第一个吧。
+                    还没有珍藏的约定。<a href="/beach/?view=chart">展开岁月航图，写下第一个愿望</a>
                 </p>
             </div>
         `;
@@ -542,7 +489,7 @@ function renderPromises(promises) {
         return;
     }
 
-    promises.forEach(p => {
+    promises.slice().reverse().forEach(p => {
 
         const card =
             document.createElement("div");
@@ -563,10 +510,11 @@ function renderPromises(promises) {
             <div class="promise-info">
 
                 ${p.partnerId != null && p.partnerName
-                ? `<span>与 ${escapeHtml(p.partnerName)} 的约定</span>`
+                ? `<span>与 ${escapeHtml(p.linkedUserId === signedInId ? p.senderNickname : p.partnerName)} 的约定</span>`
                 : ""
             }
 
+                ${p.createdAt ? `<span>许于 ${escapeHtml(formatDateTime(p.createdAt))}</span>` : ""}
                 ${p.location
                 ? `<span>地点 · ${escapeHtml(p.location)}</span>`
                 : ""
@@ -607,115 +555,14 @@ function renderPromises(promises) {
 
         `;
 
+        if (p.linkedUserId != null && p.linkedUserId === signedInId) {
+            card.querySelectorAll('.edit-btn,.delete-btn').forEach(button => button.remove());
+        }
         list.appendChild(card);
 
     });
 
 }
-
-
-// =====================================================
-// 创建约定
-// =====================================================
-
-document
-    .getElementById("promiseForm")
-    .onsubmit = async function (e) {
-
-        e.preventDefault();
-
-        const partnerSelect = document.getElementById("promisePartner");
-        if (partnerSelect.disabled) {
-            showToast("约定对象正在加载，请稍后再保存");
-            return;
-        }
-
-        const payload = {
-
-            partnerId:
-                partnerSelect.value
-                    ? Number(partnerSelect.value)
-                    : null,
-
-            title:
-                document
-                    .getElementById("title")
-                    .value
-                    .trim(),
-
-            description:
-                document
-                    .getElementById("description")
-                    .value
-                    .trim(),
-
-            location:
-                document
-                    .getElementById("location")
-                    .value
-                    .trim(),
-
-            promiseDate:
-                document
-                    .getElementById("promiseDate")
-                    .value
-
-        };
-
-        try {
-
-            const response =
-                await fetch(
-                    API_URL,
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type":
-                                "application/json"
-                        },
-
-                        credentials:
-                            "same-origin",
-
-                        body:
-                            JSON.stringify(payload)
-                    }
-                );
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "创建约定失败"
-                );
-
-            }
-
-            e.target.reset();
-
-            showToast(
-                "🫙 约定已经存入罐子"
-            );
-
-            setTimeout(() => {
-
-                showScreen("screen-list");
-
-                loadPromises();
-
-            }, 500);
-
-        } catch (error) {
-
-            console.error(error);
-
-            showToast(
-                "约定保存失败"
-            );
-
-        }
-
-    };
 
 
 // =====================================================
@@ -764,7 +611,7 @@ async function viewPromise(id) {
 
         const detailPartner = document.getElementById("detailPartner");
         detailPartner.hidden = promise.partnerId == null || !promise.partnerName;
-        detailPartner.textContent = detailPartner.hidden ? "" : `与 ${promise.partnerName} 的约定`;
+        detailPartner.textContent = detailPartner.hidden ? "" : `与 ${promise.linkedUserId === signedInId ? promise.senderNickname : promise.partnerName} 的约定`;
 
         document
             .getElementById("detailLocation")
@@ -798,6 +645,14 @@ async function viewPromise(id) {
                 editPromise(promise.id);
             };
 
+        document.getElementById('detailEditBtn').hidden = promise.linkedUserId != null && promise.linkedUserId === signedInId;
+        const thanks = document.getElementById('detailThanksBtn');
+        thanks.textContent = promise.status === 'COMPLETED' ? '回顾感谢信' : '这个愿望实现了';
+        thanks.onclick = async () => {
+            if (await WishGratitude.open(id, {readOnly:promise.status === 'COMPLETED'})) {
+                location.assign('/beach/?release=1&completed=' + encodeURIComponent(id));
+            }
+        };
         showScreen("screen-detail");
 
     } catch (error) {
@@ -867,6 +722,9 @@ async function editPromise(id) {
             .value =
             promise.status || "ACTIVE";
 
+        const statusField = document.getElementById("editStatus");
+        statusField.querySelector('option[value="COMPLETED"]').disabled = promise.status !== 'COMPLETED';
+        statusField.disabled = promise.status === 'COMPLETED' && promise.linkedUserId != null;
         showScreen("screen-edit");
 
     } catch (error) {
@@ -966,8 +824,6 @@ document
             setTimeout(() => {
 
                 showScreen("screen-list");
-
-                loadPromises();
 
             }, 500);
 
@@ -1072,34 +928,20 @@ function formatDateTime(dateString) {
 
 
 // =====================================================
-// 进入「我的约定」时加载
-// =====================================================
-
-document
-    .querySelector(
-        '[data-target="screen-list"]'
-    )
-    .onclick = async function () {
-
-        showScreen("screen-list");
-
-        await loadPromises();
-
-    };
-
-
-// =====================================================
-// 页面加载先问一下 /me
-// =====================================================
-
-
-// =====================================================
 // 我的约定对象
 // =====================================================
 
 const PARTNER_API = "/api/partners";
 
 let editingPartnerId = null;
+const partnerPickerHost = document.querySelector('#partnerForm .account-picker');
+const partnerPicker = createAccountPicker(partnerPickerHost, user => {
+    document.getElementById('partnerName').value = user.nickname;
+});
+function refreshPartnerPicker() {
+    partnerPickerHost.hidden = editingPartnerId !== null || document.getElementById('partnerType').value !== 'USER';
+}
+document.getElementById('partnerType').addEventListener('change', refreshPartnerPicker);
 
 
 // =====================================================
@@ -1141,7 +983,7 @@ async function loadPartners() {
 
     try {
 
-        const response = await fetch(PARTNER_API, {
+        const response = await fetch(`${PARTNER_API}/directory`, {
             method: "GET",
             credentials: "same-origin"
         });
@@ -1193,82 +1035,66 @@ function renderPartners(partners) {
     const list = document.getElementById("partnerList");
     const count = document.getElementById("partnerCount");
 
-    count.textContent = `${partners.length} 个对象`;
-
-    list.innerHTML = "";
-
-    if (partners.length === 0) {
-
-        list.innerHTML = `
-            <div class="partner-empty">
-                <div class="partner-empty-icon" aria-hidden="true">✦</div>
-                <p>还没有约定对象。</p>
-                <p>创建一个，开始保存你们之间的故事吧。</p>
-            </div>
-        `;
-
+    count.textContent = partners.length + ' 位愿望对象';
+    list.replaceChildren();
+    if (!partners.length) {
+        list.textContent = '愿望篇章待开启。可以先添加一位虚拟角色。';
         return;
     }
-
-    partners.forEach(partner => {
-
-        const card = document.createElement("div");
-
-        card.className = "partner-card";
-
-        const icon =
-            partner.type === "CHARACTER" ? "☾" : "❋";
-
+    for (const partner of partners) {
+        const card = document.createElement('article');
+        card.className = 'partner-card';
+        const name = escapeHtml(partner.name);
+        const identity = partner.accountId != null
+            ? '@' + escapeHtml(partner.username)
+            : escapeHtml(getPartnerTypeText(partner.type));
         card.innerHTML = `
-
-            <div class="partner-card-main">
-
-                <div class="partner-avatar" aria-hidden="true">
-                    ${icon}
-                </div>
-
-                <div class="partner-card-info">
-
-                    <h3>
-                        ${escapeHtml(partner.name)}
-                    </h3>
-
-                    <span class="partner-type">
-                        ${escapeHtml(getPartnerTypeText(partner.type))}
-                    </span>
-
-                </div>
-
+          <div class="partner-card-main">
+            <span class="partner-avatar" aria-hidden="true">${partner.accountId != null ? '✧' : '☾'}</span>
+            <div class="partner-card-info"><h3>${name}</h3>
+              <span class="directory-identity">${identity}</span>
+              <p class="wish-tally">${partner.total ? `你和${name}许下过 ${partner.total} 个愿望，已完成 ${partner.completed} 个。` : '愿望篇章待开启'}</p>
             </div>
-
-            <div class="partner-card-actions">
-
-                <button
-                    type="button"
-                    class="partner-edit-btn"
-                    data-action="edit"
-                    data-id="${partner.id}">
-                    编辑
-                </button>
-
-                <button
-                    type="button"
-                    class="partner-delete-btn"
-                    data-action="delete"
-                    data-id="${partner.id}">
-                    删除
-                </button>
-
-            </div>
-
-        `;
-
-        list.appendChild(card);
-
-    });
-
+          </div>`;
+        const actions = document.createElement('div');
+        actions.className = 'directory-actions';
+        for (const binding of partner.bindings) {
+            const group = document.createElement('div');
+            group.className = 'partner-card-actions';
+            if (partner.accountId != null && (partner.bindings.length > 1 || binding.name !== partner.name)) {
+                const alias = document.createElement('small');
+                alias.textContent = '备注 · ' + binding.name;
+                group.append(alias);
+            }
+            for (const [action, label] of [['edit', '编辑'], ['delete', '删除']]) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'partner-' + action + '-btn';
+                button.dataset.action = action;
+                button.dataset.id = binding.id;
+                button.textContent = label;
+                group.append(button);
+            }
+            actions.append(group);
+        }
+        if (partner.accountId != null && !partner.bindings.length) {
+            const choose = document.createElement('button');
+            choose.className = 'partner-edit-btn';
+            choose.type = 'button';
+            choose.textContent = '绑定账号';
+            choose.addEventListener('click', () => {
+                document.getElementById('createPartnerBtn').click();
+                document.getElementById('partnerType').value = 'USER';
+                refreshPartnerPicker();
+                partnerPicker.reset({id:partner.accountId, username:partner.username, nickname:partner.name});
+                document.getElementById('partnerName').value = partner.name;
+            });
+            actions.append(choose);
+        }
+        card.append(actions);
+        list.append(card);
+    }
 }
-
 
 // =====================================================
 // 打开创建对象表单
@@ -1282,6 +1108,8 @@ document
 
         document.getElementById("partnerForm").reset();
 
+        partnerPicker.reset();
+        refreshPartnerPicker();
         document.getElementById("partnerId").value = "";
 
         document.getElementById("partnerFormTitle").textContent =
@@ -1359,9 +1187,13 @@ document
 
         const method = isEditing ? "PUT" : "POST";
 
+        if (!isEditing && type === 'USER' && !partnerPicker.value) {
+            showToast('请先查找并选中对方的账号');
+            return;
+        }
         const payload = isEditing
             ? { name }
-            : { name, type };
+            : { name, type, linkedUserId: type === 'USER' ? partnerPicker.value.id : null };
 
         const saveButton = document.getElementById("savePartnerBtn");
 
@@ -1487,6 +1319,7 @@ async function editPartner(id) {
         }
 
         editingPartnerId = Number(id);
+        refreshPartnerPicker();
 
         document.getElementById("partnerId").value = data.id;
 
@@ -1583,110 +1416,20 @@ async function deletePartner(id) {
 
 
 // =====================================================
-// 进入我的约定对象页面时加载数据
-// =====================================================
-
-document
-    .getElementById("openPartnersBtn")
-    .addEventListener("click", async function () {
-
-        showScreen("screen-partners");
-
-        await loadPartners();
-
-    });
-// 加载约定对象到创建约定页面
-async function loadPromisePartners() {
-    const select = document.getElementById("promisePartner");
-
-    if (!select) {
-        return;
-    }
-
-    const previousPartner = select.value;
-    select.disabled = true;
-    select.innerHTML = '<option value="">暂不选择约定对象</option>';
-
-    try {
-        const response = await fetch("/api/partners", {
-            method: "GET",
-            credentials: "same-origin"
-        });
-
-        if (!response.ok) {
-            throw new Error("获取约定对象失败");
-        }
-
-        const partners = await response.json();
-
-        partners.forEach(partner => {
-            const option = document.createElement("option");
-
-            option.value = partner.id;
-            option.textContent =
-                `${partner.name}${partner.type === "CHARACTER" ? "（角色）" : ""}`;
-
-            select.appendChild(option);
-        });
-
-        select.value = partners.some(partner => String(partner.id) === previousPartner)
-            ? previousPartner : "";
-
-    } catch (error) {
-        console.error("加载约定对象失败：", error);
-
-        showToast("约定对象加载失败，请稍后重试");
-    } finally {
-        select.disabled = false;
-    }
+function managementScreen() {
+    const manage = new URLSearchParams(location.search).get('manage');
+    if (manage === '1') return 'screen-list';
+    if (manage === 'partners') return 'screen-partners';
+    return null;
 }
-/* =========================
-关于约定罐：逐字下落动画
-========================= */
-function playAboutAnimation() {
-    const aboutText = document.getElementById("aboutText");
 
-    if (!aboutText) return;
-
-    // 防止切换页面时丢失原始文字
-    if (!aboutText.dataset.originalHtml) {
-        aboutText.dataset.originalHtml = aboutText.innerHTML;
-    }
-
-    // 恢复原始内容
-    aboutText.innerHTML = aboutText.dataset.originalHtml;
-
-    const paragraphs = aboutText.querySelectorAll("p");
-    let delay = 0;
-
-    paragraphs.forEach((paragraph) => {
-        const text = paragraph.textContent;
-        paragraph.textContent = "";
-
-        Array.from(text).forEach((character) => {
-            const span = document.createElement("span");
-
-            span.className = "about-char";
-            span.textContent = character;
-            span.style.animationDelay = `${delay}s`;
-
-            paragraph.appendChild(span);
-
-            // 每个字间隔 45 毫秒
-            delay += 0.045;
-        });
-
-        // 每段结束后增加一点停顿
-        delay += 0.35;
-    });
-
-}
-// Return to the account jar after login without accepting arbitrary redirect URLs.
 document.addEventListener('DOMContentLoaded', async () => {
     const user = await checkLogin();
     const route = new URLSearchParams(location.search);
-    if (route.get('manage') === '1' && user) {
-        showScreen('screen-menu');
-    } else if(user && route.get('intro') !== '1') location.replace('/beach/');
-    else if(route.has('next')) showScreen('screen-auth');
+    const destination = managementScreen();
+    document.documentElement.classList.remove('opening-archive');
+    if (destination) {
+        showScreen(user ? destination : 'screen-auth');
+    } else if (user && route.get('intro') !== '1') location.replace('/beach/');
+    else if (route.has('next')) showScreen('screen-auth');
 });

@@ -125,3 +125,7 @@
   .letter-sheet .letter-footer > div { width: auto; flex: 1.4; }
   .letter-sheet .save-wish { min-width: 0; gap: 8px; }
 }
+
+.letter-sheet .wish-plans { margin-top: 1rem; font-size: .92rem; color: #4f6954; }
+.letter-sheet .wish-plans summary { cursor: pointer; }
+.letter-sheet .wish-plans label { display: block; margin-top: .6rem; }

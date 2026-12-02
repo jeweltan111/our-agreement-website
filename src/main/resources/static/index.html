@@ -4,11 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>if (['1','partners'].includes(new URLSearchParams(location.search).get('manage'))) document.documentElement.classList.add('opening-archive');</script>
     <title>Promise Jar · 约定罐</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="tide/tide.css">
     <link rel="stylesheet" href="keepsake-ui.css">
     <link rel="stylesheet" href="prologue.css">
+<link rel="stylesheet" href="/gratitude.css">
 </head>
 
 <body>
@@ -177,173 +179,13 @@
 
 
     <!-- ========================= -->
-    <!-- 屏3：主菜单页 -->
+    <!-- 珍藏册 -->
     <!-- ========================= -->
-    <section id="screen-menu" class="screen keepsake-screen keepsake-menu">
-
-        <div class="keepsake-masthead"><span>PROMISE JAR</span><span>A LITTLE WORLD OF PROMISES</span></div>
-
-        <header class="menu-header">
-            <div class="menu-account">
-                <p class="current-user">你好，<span id="currentNickname">朋友</span></p>
-                <a class="back-beach" href="/beach/">回到海滩</a>
-                <button id="logoutBtn" class="logout-btn">退出登录</button>
-            </div>
-            <p class="menu-kicker">潮汐来信 · 个人珍藏</p>
-            <h1 class="menu-logo">约定罐</h1>
-            <p class="menu-subtitle">把说过的话，好好存起来。</p>
-        </header>
-
-        <nav class="menu-buttons" aria-label="约定罐主菜单">
-            <a class="menu-btn menu-journey" href="/beach/?view=chart">
-                <span class="btn-icon" aria-hidden="true">✦</span>
-                <span class="menu-copy">
-                    <span class="btn-text">岁月航图 · 星星愿望罐</span>
-                    <span class="menu-hint">沿着岁月的小岛，写下新的心愿</span>
-                </span>
-            </a>
-            <button class="menu-btn" data-target="screen-partners" id="openPartnersBtn">
-                <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v2"/></svg>
-                <span class="menu-copy"><span class="btn-text">我的约定对象</span><span class="menu-hint">为一个特别的名字，留个位置</span></span>
-            </button>
-            <button class="menu-btn" data-target="screen-create">
-                <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5M4 20l2-7L16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L11 18l-7 2ZM6 13l5 5"/></svg>
-                <span class="menu-copy"><span class="btn-text">创建约定</span><span class="menu-hint">把此刻的认真，写进信里</span></span>
-            </button>
-            <button class="menu-btn" data-target="screen-list">
-                <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v15"/></svg>
-                <span class="menu-copy"><span class="btn-text">我的约定</span><span class="menu-hint">翻开已经珍藏的每一份心意</span></span>
-            </button>
-            <button class="menu-btn" data-target="screen-memory">
-                <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4 8 8 0 1 0 20 14Z"/></svg>
-                <span class="menu-copy"><span class="btn-text">回忆馆</span><span class="menu-hint">给走过的时光，留一盏灯</span></span>
-            </button>
-            <button class="menu-btn menu-about" data-target="screen-about">
-                <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></svg>
-                <span class="menu-copy"><span class="btn-text">关于约定罐</span><span class="menu-hint">一封关于陪伴与珍藏的来信</span></span>
-            </button>
-        </nav>
-
-    </section>
-
-
-    <!-- ========================= -->
-    <!-- 屏4：创建约定页 -->
-    <!-- ========================= -->
-    <section id="screen-create" class="screen keepsake-screen">
-
-        <div class="keepsake-masthead"><span>PROMISE JAR</span><span>A LITTLE WORLD OF PROMISES</span></div>
-
-        <div class="page-header">
-
-            <button class="back-btn" data-target="screen-menu">
-                返回
-            </button>
-
-            <h2>存入一个新的约定</h2>
-
-        </div>
-
-
-        <form id="promiseForm" class="create-form">
-            <p class="keepsake-intro">把此刻认真想过的话，留给未来。</p>
-            <!-- 选择约定对象 -->
-            <div class="form-group">
-                <label for="promisePartner">约定对象</label>
-
-                <select id="promisePartner" name="partnerId">
-                    <option value="">暂不选择约定对象</option>
-                </select>
-
-                <small class="form-hint">
-                    选择与你共同完成这份约定的人或角色。
-                    你也可以暂时不选择。
-                </small>
-            </div>
-
-            <div class="form-group">
-
-                <label for="title">
-                    约定名称
-                </label>
-
-                <input type="text" id="title" placeholder="例如：一起去看海" required>
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label for="description">
-                    约定内容
-                </label>
-
-                <textarea id="description" placeholder="写下你们之间的约定..." required></textarea>
-
-            </div>
-
-
-            <div class="form-row">
-
-                <div class="form-group">
-
-                    <label for="location">
-                        地点
-                    </label>
-
-                    <input type="text" id="location" placeholder="例如：青岛">
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label for="promiseDate">
-                        约定日期
-                    </label>
-
-                    <input type="date" id="promiseDate">
-
-                </div>
-
-            </div>
-
-
-            <button type="submit" class="save-button">
-
-                存入约定罐
-
-            </button>
-
-        </form>
-
-    </section>
-
-
-    <!-- ========================= -->
-    <!-- 屏5：我的约定页 -->
-    <!-- ========================= -->
-    <section id="screen-list" class="screen keepsake-screen">
-
-        <div class="keepsake-masthead"><span>PROMISE JAR</span><span>A LITTLE WORLD OF PROMISES</span></div>
-
-        <div class="page-header">
-
-            <button class="back-btn" data-target="screen-menu">
-                返回
-            </button>
-
-            <h2>我的约定</h2>
-
-            <span id="promiseCount">
-                0 个约定
-            </span>
-
-        </div>
-
-
-        <p class="keepsake-intro">那些说过的话，都值得被好好珍藏。</p>
+    <section id="screen-list" class="screen keepsake-screen shore-page" aria-labelledby="ledger-title">
+        <div class="keepsake-masthead"><span>珍藏册</span><a class="shore-back" href="/beach/">返回海滩</a></div>
+        <header class="album-heading"><h1 id="ledger-title">我的约定</h1><span id="promiseCount" role="status"></span></header>
         <div id="promiseList"></div>
+        <a class="album-author" href="#author-note">重读笔者的话</a>
 
     </section>
 
@@ -405,6 +247,7 @@
             </div>
 
 
+            <button id="detailThanksBtn" class="save-button" type="button">写感谢信</button>
             <button id="detailEditBtn" class="save-button">
 
                 编辑这个约定
@@ -535,55 +378,76 @@
 
 
     <!-- ========================= -->
-    <!-- 屏8：回忆馆 -->
-    <!-- ========================= -->
-    <section id="screen-memory" class="screen keepsake-screen">
+    <!-- 愿望对象 -->
+    <section id="screen-partners" class="screen keepsake-screen keepsake-partners shore-page" aria-labelledby="directory-title">
+        <div class="keepsake-masthead"><span>星海 · 通讯录</span><a class="shore-back" href="/beach/">返回海滩</a></div>
+        <header class="album-heading"><h1 id="directory-title">愿望对象</h1>
+          <button type="button" id="createPartnerBtn" class="save-button">添加愿望对象</button>
+        </header>
 
-        <div class="keepsake-masthead"><span>PROMISE JAR</span><span>A LITTLE WORLD OF PROMISES</span></div>
+        <!-- 新增 / 编辑对象表单 -->
+        <form id="partnerForm" class="create-form hidden">
 
-        <div class="page-header">
+            <h3 id="partnerFormTitle">创建约定对象</h3>
 
-            <button class="back-btn" data-target="screen-menu">
-                返回
-            </button>
+            <input type="hidden" id="partnerId">
 
-            <h2>回忆馆</h2>
+            <div class="partner-editor-fields">
+            <div class="form-group">
 
-        </div>
+                <label for="partnerName">对象名称</label>
 
+                <input type="text" id="partnerName" placeholder="例如：小林、未来的自己、星野" maxlength="100" required>
 
-        <div class="empty-tip">
+            </div>
 
-            <p>
-                这里会存下你已经实现的约定，
-                等约定完成的那天，它会自动飘到这里。
-            </p>
+            <div class="form-group">
 
-        </div>
+                <label for="partnerType">对象类型</label>
 
+                <select id="partnerType" class="status-select" required>
+
+                    <option value="USER">绑定已有账号</option>
+                    <option value="CUSTOM" selected>自定义对象</option>
+
+                    <option value="CHARACTER">虚拟角色</option>
+
+                </select>
+
+                <div class="account-picker" hidden></div>
+
+            </div>
+
+            </div>
+            <div class="partner-form-actions">
+
+                <button type="submit" class="save-button" id="savePartnerBtn">
+                    保存对象
+                </button>
+
+                <button type="button" class="partner-cancel-btn" id="cancelPartnerBtn">
+                    取消
+                </button>
+
+            </div>
+
+        </form>
+
+        <p id="partnerCount" class="directory-count" role="status"></p>
+        <div id="partnerList"></div>
     </section>
 
-
-    <!-- ========================= -->
-    <!-- 屏9：关于页 -->
-    <!-- ========================= -->
-    <section id="screen-about" class="screen keepsake-screen keepsake-about">
-
-        <div class="keepsake-masthead"><span>PROMISE JAR</span><span>A LITTLE WORLD OF PROMISES</span></div>
-
-        <div class="page-header">
-
-            <button class="back-btn" data-target="screen-menu">
-                返回
-            </button>
-
-            <h2>关于约定罐</h2>
-
-        </div>
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status">
+        🫙 约定已经存入罐子
+    </div>
 
 
-        <div class="about-text">
-
+    <dialog id="author-note" aria-labelledby="author-title">
+      <article class="author-paper" tabindex="-1">
+        <p class="author-kicker">A LETTER BEFORE WE BEGIN</p>
+        <h2 id="author-title">笔者的话</h2>
+        <div class="author-copy">
             <p class="about-lead">有些话，我们在关系亲密的时候说过。</p>
 
             <p class="about-promise">“以后一定要一起去看海。”</p>
@@ -613,126 +477,12 @@
                 还能记得：那时候的我们，曾经认真地约定过。</p>
 
             <p class="about-signoff">那时候的我们，真真切切地想过永远。</p>
-
         </div>
-
-    </section>
-    <!-- ========================= -->
-    <!-- 我的约定对象页面 -->
-    <!-- ========================= -->
-
-    <section id="screen-partners" class="screen keepsake-screen keepsake-partners">
-
-        <div class="keepsake-masthead"><span>PROMISE JAR</span><span>A LITTLE WORLD OF PROMISES</span></div>
-
-        <div class="page-header">
-
-            <button class="back-btn" data-target="screen-menu">
-                返回
-            </button>
-
-            <h2>我的约定对象</h2>
-
-        </div>
-
-        <div class="partners-lead">
-        <div class="partners-intro">
-            <p>保存那些与你有约定的人和角色。</p>
-            <p>让每一个约定，都有一个值得记住的名字。</p>
-        </div>
-
-        <div class="partners-toolbar">
-
-            <button id="createPartnerBtn" class="save-button">
-                创建约定对象
-            </button>
-
-        </div>
-
-        </div>
-
-        <!-- 新增 / 编辑对象表单 -->
-        <form id="partnerForm" class="create-form hidden">
-
-            <h3 id="partnerFormTitle">创建约定对象</h3>
-
-            <input type="hidden" id="partnerId">
-
-            <div class="partner-editor-fields">
-            <div class="form-group">
-
-                <label for="partnerName">对象名称</label>
-
-                <input type="text" id="partnerName" placeholder="例如：小林、未来的自己、星野" maxlength="100" required>
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="partnerType">对象类型</label>
-
-                <select id="partnerType" class="status-select" required>
-
-                    <option value="CUSTOM">自定义对象</option>
-
-                    <option value="CHARACTER">虚拟角色</option>
-
-                </select>
-
-                <small class="form-hint">
-                    真实用户绑定功能暂未开放，你可以先创建虚拟角色或自定义对象。
-                </small>
-
-            </div>
-
-            </div>
-            <div class="partner-form-actions">
-
-                <button type="submit" class="save-button" id="savePartnerBtn">
-                    保存对象
-                </button>
-
-                <button type="button" class="partner-cancel-btn" id="cancelPartnerBtn">
-                    取消
-                </button>
-
-            </div>
-
-        </form>
-
-        <!-- 对象数量 -->
-        <div class="partners-list-header">
-            <h3>我的对象</h3>
-            <span id="partnerCount">0 个对象</span>
-        </div>
-
-        <!-- 对象列表 -->
-        <div id="partnerList">
-
-            <div class="partner-empty">
-                <div class="partner-empty-icon" aria-hidden="true">✦</div>
-                <p>还没有约定对象。</p>
-                <p>创建一个，开始保存你们之间的故事吧。</p>
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- Toast -->
-    <div id="toast" class="toast" role="status">
-        🫙 约定已经存入罐子
-    </div>
-
-
-    <dialog id="author-note" aria-labelledby="author-title">
-      <article class="author-paper" tabindex="-1">
-        <p class="author-kicker">A LETTER BEFORE WE BEGIN</p>
-        <h2 id="author-title">笔者的话</h2>
-        <div class="author-copy"></div>
         <button class="author-continue" type="button">收好这封信，开始旅程</button>
       </article>
     </dialog>
+    <script src="/account-picker.js"></script>
+    <script src="/gratitude.js"></script>
     <script src="app.js"></script>
     <script src="prologue.js"></script>
     <script src="tide/tide.js"></script>

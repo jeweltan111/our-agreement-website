@@ -17,6 +17,12 @@ globalThis.PromiseJarPartners = (() => {
   let dirty = false, created = null, profileSaved = false, context = 0, listVersion = 0;
   let restoring = false, restoredPickId = null;
 
+  const pickerHost = editor.querySelector('.account-picker');
+  const picker = createAccountPicker(pickerHost, account => {
+    name.value = account.nickname;
+    dirty = true; previewCard(); draftChanged();
+  });
+  editor.querySelector('[value="USER"]').closest('label').hidden = !accountMode;
   function summary(record) {
     if (!record || record.id == null || typeof record.name !== 'string') return null;
     return {id:String(record.id),name:record.name,type:record.type || 'CUSTOM',avatar:record.avatar || record.profile?.avatar || ''};
@@ -66,7 +72,9 @@ globalThis.PromiseJarPartners = (() => {
     createButton.textContent = busy ? '正在保存对象……' : created ? '保存档案并选中' : '创建并选中';
   }
   function previewCard() {
-    const character = editor.querySelector('[name="object-type"]:checked').value === 'CHARACTER';
+    const type = editor.querySelector('[name="object-type"]:checked').value;
+    const character = type === 'CHARACTER';
+    pickerHost.hidden = type !== 'USER';
     sheet.querySelector('.character-fields').hidden = !character;
     sheet.querySelector('.recipient-preview-name').textContent = name.value.trim() || '一个值得记住的名字';
     sheet.querySelector('#name-count').textContent = name.value.length + ' / 100';
@@ -105,7 +113,7 @@ globalThis.PromiseJarPartners = (() => {
       symbol.className = 'person-symbol'; symbol.setAttribute('aria-hidden','true'); symbol.textContent = mark(record);
       const text = document.createElement('span');
       const title = document.createElement('strong'); title.textContent = record.name;
-      const type = document.createElement('small'); type.textContent = record.type === 'CHARACTER' ? '虚拟角色' : '自定义对象';
+      const type = document.createElement('small'); type.textContent = record.type === 'USER' ? '已绑定账号' : record.type === 'CHARACTER' ? '虚拟角色' : '自定义对象';
       text.append(title,type);
       const check = document.createElement('span'); check.className = 'person-check'; check.setAttribute('aria-hidden','true'); check.textContent = '✓';
       button.append(symbol,text,check);
@@ -167,7 +175,7 @@ globalThis.PromiseJarPartners = (() => {
     return {
       version:1, mode:isNew() ? 'new' : 'existing',
       type:editor.querySelector('[name="object-type"]:checked').value,
-      name:name.value, ...profileValues(),
+      name:name.value, account:picker.value, ...profileValues(),
       expanded:!panel.hidden, profileOpen:sheet.querySelector('.character-details').open,
       search:sheet.querySelector('#recipient-search').value,
       pickedId:picked?.id || restoredPickId, dirty,
@@ -176,10 +184,11 @@ globalThis.PromiseJarPartners = (() => {
   }
   async function createAndSelect() {
     if (!writing || busy) return;
+    const type = editor.querySelector('[name="object-type"]:checked').value;
+    if (type === 'USER' && !picker.value) { showError('请先查找并选中对方的账号。'); return; }
     const text = name.value.trim();
     if (!text) { name.setCustomValidity('请给约定对象起一个名字。'); name.reportValidity(); return; }
     if (text.length > 100) { showError('名称不能超过 100 个字符。'); return; }
-    const type = editor.querySelector('[name="object-type"]:checked').value;
     const profile = profileValues();
     const token = context;
     let record = created;
@@ -188,7 +197,7 @@ globalThis.PromiseJarPartners = (() => {
       if (accountMode) {
         record = record
           ? await api('/api/partners/' + encodeURIComponent(record.id),json('PUT',{name:text}))
-          : await api('/api/partners',json('POST',{name:text,type}));
+          : await api('/api/partners',json('POST',{name:text,type,linkedUserId:type === 'USER' ? picker.value.id : null}));
         if (token === context) { created = record; draftChanged(); }
         if (type === 'CHARACTER') {
           try {
@@ -221,7 +230,8 @@ globalThis.PromiseJarPartners = (() => {
     const draft = savedDraft?.version === 1 ? savedDraft : null;
     const text = (key,max) => typeof draft?.[key] === 'string' ? draft[key].slice(0,max) : '';
     busy = false; dirty = !!draft?.dirty;
-    created = ['CHARACTER','CUSTOM'].includes(draft?.created?.type) ? summary(draft.created) : null;
+    picker.reset(accountMode ? draft?.account : null);
+    created = ['CHARACTER','CUSTOM','USER'].includes(draft?.created?.type) ? summary(draft.created) : null;
     profileSaved = !!created && !!draft?.profileSaved;
     picked = null; rows = []; restoredPickId = text('pickedId',100) || null;
     selected = summary(record);
@@ -230,7 +240,7 @@ globalThis.PromiseJarPartners = (() => {
       ['recipient-relationship','relationshipType',255], ['recipient-nickname','nicknameForUser',255],
       ['recipient-personality','personality',2000], ['recipient-style','speakingStyle',2000]
     ]) sheet.querySelector('#'+field).value = text(key,max);
-    const type = created?.type || (draft?.type === 'CUSTOM' ? 'CUSTOM' : 'CHARACTER');
+    const type = created?.type || (accountMode && draft?.type === 'USER' ? 'USER' : draft?.type === 'CUSTOM' ? 'CUSTOM' : 'CHARACTER');
     const avatar = ['☾','✦','❋','☀'].includes(draft?.avatar) ? draft.avatar : '☾';
     const mode = draft?.mode === 'existing' ? 'existing' : 'new';
     editor.querySelector('[name="object-type"][value="'+type+'"]').checked = true;
@@ -257,7 +267,11 @@ globalThis.PromiseJarPartners = (() => {
   editor.addEventListener('change',() => { dirty = true; previewCard(); draftChanged(); });
   sheet.querySelector('.character-details').addEventListener('toggle',draftChanged);
   editor.addEventListener('keydown',event => {
-    if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA') { event.preventDefault(); createAndSelect(); }
+    if (event.key === 'Enter' && pickerHost.contains(event.target)) {
+      if (event.target.tagName === 'INPUT') event.preventDefault();
+      return;
+    }
+    if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA' && event.target.tagName !== 'BUTTON') { event.preventDefault(); createAndSelect(); }
   });
   createButton.addEventListener('click',createAndSelect);
   applyExisting.addEventListener('click',() => {

@@ -5,6 +5,10 @@ import com.promise_jar.model.PromisePartner;
 import com.promise_jar.model.User;
 import com.promise_jar.repository.PromisePartnerRepository;
 import com.promise_jar.repository.UserRepository;
+import com.promise_jar.repository.PromiseRepository;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,9 +32,12 @@ public class PromisePartnerController {
   private final PromisePartnerRepository partnerRepository;
   private final UserRepository userRepository;
 
+  private final PromiseRepository promises;
+
   public PromisePartnerController(
       PromisePartnerRepository partnerRepository,
-      UserRepository userRepository) {
+      UserRepository userRepository, PromiseRepository promises) {
+    this.promises = promises;
     this.partnerRepository = partnerRepository;
     this.userRepository = userRepository;
   }
@@ -84,6 +91,65 @@ public class PromisePartnerController {
     return result;
   }
 
+  public record Binding(long id, String name) {}
+
+  public record DirectoryEntry(Long accountId, String username, String name, PartnerType type,
+                               List<Binding> bindings, long total, long completed) {
+    DirectoryEntry withTally(PromiseRepository.PartnerTally tally) {
+      return new DirectoryEntry(accountId, username, name, type, bindings,
+          total + tally.getTotal(), completed + tally.getCompleted());
+    }
+  }
+
+  @GetMapping("/directory")
+  @org.springframework.transaction.annotation.Transactional(readOnly = true)
+  @Operation(summary = "查看愿望对象和与我共同许下的愿望数")
+  public ResponseEntity<?> directory(HttpSession session) {
+    Long me = getCurrentUserId(session);
+    if (me == null) return error(HttpStatus.UNAUTHORIZED, "请先登录");
+
+    Map<Long, DirectoryEntry> accounts = new LinkedHashMap<>();
+    Map<Long, DirectoryEntry> characters = new LinkedHashMap<>();
+    for (var account : userRepository.findByIdNotOrderByUsernameAsc(me)) {
+      accounts.put(account.getId(), new DirectoryEntry(account.getId(), account.getUsername(),
+          account.getNickname(), PartnerType.USER, new ArrayList<>(), 0, 0));
+    }
+    for (var partner : partnerRepository.findByOwnerId(me)) {
+      var binding = new Binding(partner.getId(), partner.getName());
+      if (partner.getLinkedUser() == null) {
+        characters.put(partner.getId(), new DirectoryEntry(null, null, partner.getName(),
+            partner.getType(), List.of(binding), 0, 0));
+      } else {
+        var entry = accounts.get(partner.getLinkedUser().getId());
+        if (entry != null) entry.bindings().add(binding);
+      }
+    }
+    for (var tally : promises.tallyByPartner(me)) {
+      if (tally.getAccountId() == null) {
+        characters.computeIfPresent(tally.getPartnerId(), (id, entry) -> entry.withTally(tally));
+      } else {
+        Long peer = me.equals(tally.getCreatorId()) ? tally.getAccountId() : tally.getCreatorId();
+        accounts.computeIfPresent(peer, (id, entry) -> entry.withTally(tally));
+      }
+    }
+    var rows = new ArrayList<>(accounts.values());
+    rows.addAll(characters.values());
+    rows.sort(Comparator.comparingLong(DirectoryEntry::total).reversed()
+        .thenComparing(entry -> entry.bindings().isEmpty())
+        .thenComparing(DirectoryEntry::name));
+    return ResponseEntity.ok(rows);
+  }
+
+  @GetMapping("/accounts")
+  public ResponseEntity<?> searchAccounts(@RequestParam String username, HttpSession session) {
+    Long me = getCurrentUserId(session);
+    if (me == null) return error(HttpStatus.UNAUTHORIZED, "请先登录");
+    if (username.isBlank() || username.length() > 50) return ResponseEntity.ok(List.of());
+    var matches = userRepository.findTop10ByUsernameStartingWithIgnoreCaseAndIdNotOrderByUsernameAsc(username.trim(), me);
+    return ResponseEntity.ok(matches.stream().map(user -> Map.of(
+        "id", user.getId(), "username", user.getUsername(), "nickname", user.getNickname())).toList());
+  }
+
   /**
    * 创建约定对象
    *
@@ -131,15 +197,16 @@ public class PromisePartnerController {
           "对象类型不正确，可选值为 USER、CHARACTER、CUSTOM");
     }
 
-    /*
-     * 当前版本先完成约定对象的基本管理。
-     * USER 类型的真实用户绑定需要单独设计验证流程，
-     * 不能让客户端随意传入一个用户 ID 就完成绑定。
-     */
+    User linked = null;
     if (type == PartnerType.USER) {
-      return error(
-          HttpStatus.BAD_REQUEST,
-          "真实用户绑定功能暂未开放，请先创建虚拟角色或自定义对象");
+      try {
+        linked = userRepository.findById(Long.parseLong(request.get("linkedUserId"))).orElse(null);
+      } catch (NumberFormatException invalid) {
+        return error(HttpStatus.BAD_REQUEST, "请选择一个已有账号");
+      }
+      if (linked == null || userId.equals(linked.getId())) {
+        return error(HttpStatus.BAD_REQUEST, "请选择另一个已有账号");
+      }
     }
 
     PromisePartner partner = new PromisePartner();
@@ -147,7 +214,7 @@ public class PromisePartnerController {
     partner.setOwner(owner);
     partner.setName(name.trim());
     partner.setType(type);
-    partner.setLinkedUser(null);
+    partner.setLinkedUser(linked);
 
     PromisePartner saved = partnerRepository.save(partner);
 

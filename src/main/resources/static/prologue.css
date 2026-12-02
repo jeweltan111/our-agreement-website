@@ -1,8 +1,29 @@
 .tide-arrival .tide-star { inset:0; width:100%; height:100%; aspect-ratio:auto; transform:none; border-radius:25%; }
 .author-reopen { display:block; margin:12px auto 26px; padding:8px 0; border:0; background:none; color:#45604c; font:inherit; font-size:15px; text-decoration:underline; text-underline-offset:5px; cursor:pointer; }
-#author-note { inset:0; margin:auto; width:min(760px,94vw); max-height:90svh; padding:0; border:1px solid #9b774f73; border-radius:3px 12px 5px 3px; color:#2f5144; background:#e9ce99 url('jar/assets/letter-parchment.webp') center/111% 138%; box-shadow:0 24px 80px #172f2966; }
+#author-note {
+  --roll-top: min(5.5vw, 46px, 7svh);
+  --roll-bottom: min(7.5vw, 60px, 9svh);
+  --paper-edge: clamp(22px, 5.2vw, 46px);
+  box-sizing: border-box; inset: 0; margin: auto; width: min(760px, 94vw);
+  max-height: none; height: fit-content; padding: var(--roll-top) var(--paper-edge) var(--roll-bottom);
+  background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  overflow: visible; isolation: isolate; color: #2f5144;
+}
+#author-note::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-style: solid; border-color: transparent;
+  border-width: var(--roll-top) calc(var(--roll-bottom) * 2.44) var(--roll-bottom) var(--paper-edge);
+  border-image: url('jar/assets/letter-parchment.webp') 155 470 193 106 fill / 1 / 0 stretch;
+  filter: drop-shadow(0 9px 16px #172f2955);
+}
 #author-note::backdrop { background:#0d2b2ac4; backdrop-filter:blur(7px); }
-.author-paper { padding:36px clamp(24px,6vw,56px) 45px; background:url('jar/assets/letter-ocean-v1.png') left bottom/min(430px,85%) auto no-repeat; }
+.author-paper {
+  box-sizing: border-box; max-height: calc(90svh - var(--roll-top) - var(--roll-bottom));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #927a54 transparent;
+  padding: clamp(12px, 2vw, 22px) clamp(8px, 2.5vw, 22px) 24px;
+  background: url('jar/assets/letter-ocean-v1.png') left bottom/min(430px,85%) auto no-repeat local;
+}
+.author-paper:focus { outline: none; }
 .author-kicker { color:#756343; font:13px/1.7 Georgia,serif; letter-spacing:.14em; }
 .author-paper h2 { margin:18px 0 24px; font:normal 32px/1.5 'Songti SC',SimSun,serif; }
 .author-copy { font:17px/2 'Songti SC',SimSun,serif; }

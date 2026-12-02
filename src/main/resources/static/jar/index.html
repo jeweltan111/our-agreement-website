@@ -169,6 +169,7 @@ dialog .jar-scene h2 { font: italic normal clamp(2.7rem,6vw,4rem)/1.1 Georgia,se
 <link rel="stylesheet" href="letter-ui.css">
 <link rel="stylesheet" href="arrival-tide.css">
 <link rel="stylesheet" href="beach-bridge.css">
+<link rel="stylesheet" href="/gratitude.css">
 </head>
 <body>
 <header class="account-bar">
@@ -274,6 +275,11 @@ dialog .jar-scene h2 { font: italic normal clamp(2.7rem,6vw,4rem)/1.1 Georgia,se
             <button id="partner-toggle" class="recipient-button" type="button" aria-expanded="true" aria-controls="partner-panel"><span aria-hidden="true">＋</span> 添加约定对象</button>
             <button id="remove-recipient" class="remove-recipient" type="button" aria-label="移除选中的约定对象" hidden>×</button>
           </div>
+          <details class="wish-plans">
+            <summary>约定日期与地点（选填）</summary>
+            <label for="wish-date">约定日期</label><input class="paper-input" id="wish-date" type="date">
+            <label for="wish-place">约定地点</label><input class="paper-input" id="wish-place" maxlength="255" type="text">
+          </details>
           <p class="writing-note">一个人的心愿，也值得被好好收藏。</p>
           <div class="ocean-breathing-space" aria-hidden="true"></div>
         </section>
@@ -292,9 +298,11 @@ dialog .jar-scene h2 { font: italic normal clamp(2.7rem,6vw,4rem)/1.1 Georgia,se
           </div>
           <section id="recipient-form" aria-label="新建约定对象">
             <fieldset class="object-types"><legend class="field-label">对象类型</legend>
+              <label><input type="radio" name="object-type" value="USER"><span class="type-symbol" aria-hidden="true">✧</span><span><strong>已有账号</strong><small>一起许愿、合写感谢信</small></span></label>
               <label><input type="radio" name="object-type" value="CUSTOM"><span class="type-symbol" aria-hidden="true">❋</span><span><strong>自定义对象</strong><small>身边的人或未来的自己</small></span></label>
               <label><input type="radio" name="object-type" value="CHARACTER" checked><span class="type-symbol" aria-hidden="true">☾</span><span><strong>虚拟角色</strong><small>你心里特别的 TA</small></span></label>
             </fieldset>
+            <div class="account-picker" hidden></div>
             <label class="field-label name-label" for="recipient-name">TA 的名字 <span id="name-count">0 / 100</span></label>
             <input id="recipient-name" class="paper-input" maxlength="100" placeholder="例如：星野" autocomplete="off">
             <div class="character-fields">
@@ -353,8 +361,10 @@ dialog .jar-scene h2 { font: italic normal clamp(2.7rem,6vw,4rem)/1.1 Georgia,se
 
 <script src="wish-store.js"></script>
 <script src="account-api.js"></script>
+<script src="/account-picker.js"></script>
 <script src="wish-partners.js"></script>
 <script src="arrival-tide.js"></script>
+<script src="/gratitude.js"></script>
 <script src="promisejar.js"></script>
 </body>
 </html>

@@ -24,10 +24,11 @@ function accountPage(localStorage,userId){
 test('full partner draft survives a new account page and stays isolated by user and era',async()=>{
   const saved=storage(),first=accountPage(saved,11);
   await first.api.init();
-  first.api.writeDraft('20s',{text:'愿望正文',title:'愿望标题',requestId:'stable-request',partner:null,partnerForm:form});
+  first.api.writeDraft('20s',{text:'愿望正文',title:'愿望标题',requestId:'stable-request',location:'海边',promiseDate:'2027-06-01',partner:null,partnerForm:form});
   const refreshed=accountPage(saved,11);await refreshed.api.init();
   const restored=await refreshed.api.load('20s');
   assert.deepEqual(plain(restored.draftPartnerForm),form);
+  assert.equal(restored.location,'海边');assert.equal(restored.promiseDate,'2027-06-01');
   assert.equal(restored.draft,'愿望正文');assert.equal(restored.requestId,'stable-request');
   assert.equal((await refreshed.api.load('30s')).draftPartnerForm,null);
   const other=accountPage(saved,12);await other.api.init();

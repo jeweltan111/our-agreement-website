@@ -400,3 +400,59 @@ body:has(.keepsake-screen.active) {
   .keepsake-partners .partner-form-actions .save-button { flex: 1; min-width: 0; }
   .keepsake-partners .partner-form-actions .partner-cancel-btn { min-width: 90px; }
 }
+
+/* Both books open directly from the shore. The paper keeps its torn silhouette. */
+body:has(.shore-page.active) {
+  background: radial-gradient(ellipse at 50% 30%, #365449, #152f30 80%) fixed;
+}
+.shore-page {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  width: min(960px, calc(100% - 48px));
+  padding: clamp(48px, 6vw, 74px) clamp(28px, 7vw, 84px) 100px;
+}
+.shore-page::after {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  border-style: solid; border-color: transparent;
+  border-width: 30px 80px 33px 22px;
+  border-image: url("jar/assets/letter-parchment.webp") 155 470 193 106 fill / 1 / 0 stretch;
+  filter: drop-shadow(0 14px 20px #0a222989);
+}
+.shore-page::before { inset: 38px 20px 30px; background-size: min(380px, 72%) auto; opacity: .40; }
+.shore-page .shore-back, .shore-page .album-author, .shore-page .empty-promise-card a {
+  color: var(--paper-ink); text-decoration-color: #546b5880; text-underline-offset: .3em;
+}
+.shore-page .album-heading {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 12px 20px; margin: 26px 0 12px;
+}
+.shore-page .album-heading h1 { font: 400 clamp(1.9rem, 4vw, 2.8rem)/1.45 "Songti SC", SimSun, serif; letter-spacing: .08em; }
+.shore-page .album-heading .save-button { margin: 0; width: auto; min-width: 0; }
+.shore-page .directory-count { padding-bottom: 9px; border-bottom: 1px solid var(--paper-line); }
+.shore-page .partner-card-main, .shore-page .partner-card-info { min-width: 0; }
+.shore-page .partner-card-info { overflow-wrap: anywhere; }
+.shore-page .partner-avatar { flex-shrink: 0; }
+.shore-page .directory-identity { font-size: .94rem; color: var(--paper-muted); }
+.shore-page .wish-tally { font-size: .96rem; line-height: 1.6; margin-top: 5px; }
+.shore-page .directory-actions { display: grid; gap: 6px; }
+.shore-page .partner-card-actions { flex-wrap: wrap; align-items: center; }
+.shore-page .album-author { font-size: .94rem; }
+@media (max-width: 640px) {
+  .shore-page { width: calc(100% - 14px); margin: 10px auto; padding: 34px 23px 80px; }
+  .shore-page::after { border-width: 20px 40px 22px 12px; }
+  .shore-page .album-heading { gap: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shore-page.active { transform-origin: left top; animation: shore-paper-open .48s cubic-bezier(.2,.65,.3,1) both; }
+  @keyframes shore-paper-open {
+    from { opacity: 0; transform: perspective(1200px) rotateY(-4deg) translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .shore-page.active { animation: none; } }
+
+/* Avoid showing the tide landing page between the unfolded sheet and its ink. */
+.opening-archive #screen-intro { visibility: hidden; }
+html.opening-archive body {
+  background: #e1c38e url("jar/assets/letter-parchment.webp") center 48% / 113vw 154vh fixed no-repeat;
+}
+.opening-archive .tide-world { visibility: hidden; }

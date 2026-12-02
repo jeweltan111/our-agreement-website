@@ -8,7 +8,8 @@
   const reduced=matchMedia('(prefers-reduced-motion:reduce)'), sea=globalThis.PromiseJarSea;
   const eras=['10s','20s','30s','40s','50s'];
   let user=null,records=[],pendingId=null,completingId=null,busy=false,ready=false,token=0;
-  let refreshVersion=0,readyTimer,settleTimer,pullReady=Promise.resolve(),closing=null;
+  let refreshVersion=0,readyTimer,chartPaper=null,pullReady=Promise.resolve(),closing=null;
+  let paperNavigation=null;
   const delay=n=>new Promise(resolve=>setTimeout(resolve,reduced.matches?10:n));
   const validId=id=>typeof id==='string'&&/^\d{1,20}$/.test(id);
   function post(type,detail={}){frame.contentWindow?.postMessage({type,token:String(token),...detail},location.origin);}
@@ -66,7 +67,12 @@
         const record=records.find(item=>item.id===id&&item.status==='COMPLETED');
         history.replaceState(null,'',location.pathname);
         if(record&&continuation)await release(record,sourcePoint({x:continuation.x*innerWidth,y:continuation.y*innerHeight,size:continuation.size}),false);
-        else {pendingId=null;renderSky();}
+        else if(record && query.get('release')==='1'){
+          const box=jarArt.getBoundingClientRect();
+          jarArt.classList.add('cork-open');await delay(1580);
+          try { await release(record,{x:box.left+box.width/2,y:box.top+box.height*.2,size:38},false); }
+          finally { jarArt.classList.remove('cork-open'); }
+        } else {pendingId=null;renderSky();}
       }else if(query.get('view')==='chart'){
         history.replaceState(null,'',location.pathname);openChart();
       }
@@ -77,9 +83,6 @@
     const openToken=++token;
     ready=false;jar.disabled=true;shore.inert=true;frame.inert=true;
     near.dataset.view='map';near.classList.remove('ready');near.hidden=false;
-    const box=jarArt.getBoundingClientRect();
-    near.style.setProperty('--chart-origin-x',box.left+box.width/2+'px');
-    near.style.setProperty('--chart-origin-y',box.top+box.height*.18+'px');
     document.querySelector('.near-status').textContent='正在展开瓶中的岁月航图……';
     jarArt.classList.add('cork-open');pullReady=delay(1580);
     frame.src=`/jar/?embed=beach&viewToken=${openToken}`;
@@ -91,17 +94,20 @@
     await pullReady;
     if(token!==openToken||near.hidden)return;
     clearTimeout(readyTimer);ready=true;near.dataset.view=message.view==='jar'?'jar':'map';
-    shore.classList.add('near');near.classList.add('ready');
-    settleTimer=setTimeout(()=>{
-      if(token!==openToken||near.hidden)return;
-      frame.inert=false;jarArt.classList.remove('cork-open');sea?.setCovered(true);
-    },reduced.matches?10:950);
+    chartPaper=openParchment(near, jar.querySelector('.chart-scroll'));
+    shore.classList.add('near');
+    await chartPaper.opened;
+    if(token!==openToken || near.hidden)return;
+    near.classList.add('ready');
+    await chartPaper.reveal();
+    if(token!==openToken || near.hidden)return;
+    chartPaper=null;frame.inert=false;jarArt.classList.remove('cork-open');sea?.setCovered(true);
   }
   function closeNear(force=false){
     if(busy&&!force)return Promise.resolve();
     if(closing)return closing;
     if(near.hidden)return Promise.resolve();
-    ++token;clearTimeout(readyTimer);clearTimeout(settleTimer);ready=false;
+    ++token;clearTimeout(readyTimer);chartPaper?.remove();chartPaper=null;ready=false;
     frame.inert=true;shore.inert=busy;shore.classList.remove('near');jarArt.classList.remove('cork-open');sea?.setCovered(false);
     const animation=near.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.94)'}],{duration:reduced.matches?10:650,easing:'ease-in-out'});
     closing=animation.finished.catch(()=>{}).then(()=>{
@@ -153,6 +159,7 @@
       const partner=document.querySelector('.sky-note-partner');partner.hidden=!record.partner;
       partner.textContent=record.partner?'与 '+record.partner.name+' 的约定':'';
       document.querySelector('.sky-note-text').textContent=record.text||'这颗星星，替你珍藏着当时的心意。';
+      document.querySelector('.open-sky-thanks').onclick=()=>WishGratitude.open(id,{readOnly:true});
       note.showModal();note.querySelector('article').focus({preventScroll:true});note.scrollTop=0;
     }catch(error){fail(error);}
   }
@@ -182,6 +189,24 @@
       busy=false;completingId=null;pendingId=null;back.disabled=false;
       try{await refresh();}catch(error){fail(error);}
     }else if(message.type==='promisejar:session-expired')location.replace('/index.html?next=beach');
+  });
+  async function openPaperPage(event){
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||reduced.matches) return;
+    event.preventDefault();
+    if(paperNavigation || !near.hidden || busy) return;
+    const link=event.currentTarget;
+    const paper=openParchment(document.body,link);
+    paperNavigation={link,paper};
+    shore.inert=true;
+    await paper.opened;
+    if(paperNavigation?.paper===paper) location.assign(link.href);
+  }
+  shore.querySelectorAll('[data-unfold-paper]').forEach(link=>link.addEventListener('click',openPaperPage));
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted && paperNavigation){
+      const {link,paper}=paperNavigation;
+      paper.remove();paperNavigation=null;shore.inert=false;link.focus({preventScroll:true});
+    }
   });
   jar.addEventListener('click',openChart);
   document.querySelector('.open-chart-link').addEventListener('click',event=>{

@@ -5,6 +5,9 @@ const star = document.querySelector('.star-hit');
 const letterWrap = document.querySelector('.letter-wrap');
 const letter = document.querySelector('.letter');
 const wish = document.querySelector('#wish');
+const wishPlace = document.querySelector('#wish-place');
+const wishDate = document.querySelector('#wish-date');
+const wishPlans = document.querySelector('.wish-plans');
 const wishTitle = document.querySelector('#wish-title');
 const peek = document.querySelector('.wish-peek');
 const memoryWrap = document.querySelector('.memory-wrap');
@@ -48,6 +51,7 @@ function setPhase(next) {
   storedStars.querySelectorAll('button').forEach(button => button.disabled = next !== 'idle');
   letter.querySelectorAll('button').forEach(button => button.disabled = next !== 'writing');
   wish.readOnly = next !== 'writing';
+  wishPlace.readOnly = wishDate.readOnly = next !== 'writing';
   wishTitle.readOnly = next !== 'writing';
   partners.setWriting(next === 'writing');
   page.setAttribute('aria-busy', String(!['idle','writing','reading'].includes(next)));
@@ -201,7 +205,7 @@ function rememberDraft() {
   clearTimeout(draftTimer);
   if(!islandKey || !currentUser || !archiveLoaded) return;
   if(room.classList.contains('delivering')) return;
-  const draft = {text:wish.value,title:wishTitle.value,requestId:pendingWishId,partner:partners.get(),partnerForm:partners.getDraft()};
+  const draft = {text:wish.value,title:wishTitle.value,requestId:pendingWishId,location:wishPlace.value,promiseDate:wishDate.value,partner:partners.get(),partnerForm:partners.getDraft()};
   drafts.set(islandKey,draft);
   try {
     account.writeDraft(islandKey,draft);
@@ -285,9 +289,9 @@ async function saveWish(event) {
   rememberDraft();
   setPhase('saving'); status.textContent='正在保存到你的账号……';
   try {
-    const record = await account.save(islandKey,data.titleFor({title:wishTitle.value,text}),text,pendingWishId,signal,undefined,partners.get()?.id ?? null);
+    const record = await account.save(islandKey,data.titleFor({title:wishTitle.value,text}),text,pendingWishId,signal,undefined,partners.get()?.id ?? null, {location:wishPlace.value.trim(), promiseDate:wishDate.value});
     if(signal.aborted) return;
-    archive = {...archive,wishes:[...archive.wishes.filter(w=>w.id!==record.id),record],draft:'',draftTitle:'',draftPartner:null,draftPartnerForm:null};
+    archive = {...archive,wishes:[...archive.wishes.filter(w=>w.id!==record.id),record],draft:'',draftTitle:'',location:'',promiseDate:'',draftPartner:null,draftPartnerForm:null};
     account.clearDraft(islandKey); pendingWishId=null;beachMessage('promisejar:saved');
   } catch(error) {
     if(error.name==='AbortError'||error.status===401) return;
@@ -303,7 +307,7 @@ async function saveWish(event) {
     hint.textContent='信纸正在折成一颗星星……';
     status.textContent='愿望已经保存，正在轻轻放入罐中。';
     await pause(830,signal);
-    letterWrap.hidden=true; wish.value=''; wishTitle.value=''; partners.restore(null); room.classList.remove('writing');
+    letterWrap.hidden=true; wish.value=''; wishTitle.value=''; wishPlace.value=''; wishDate.value=''; wishPlans.open=false; partners.restore(null); room.classList.remove('writing');
     setPhase('returning');
     const box = jarArt.getBoundingClientRect();
     const width = box.width*.145;
@@ -361,6 +365,9 @@ async function renderRoute() {
     if(signal.aborted||version!==loadVersion) return;
     archiveLoaded=true; appLoading.hidden=true;
     wish.value=drafts.get(next)?.text ?? archive.draft;
+    wishPlace.value=drafts.get(next)?.location ?? archive.location ?? '';
+    wishDate.value=drafts.get(next)?.promiseDate ?? archive.promiseDate ?? '';
+    wishPlans.open=Boolean(wishPlace.value || wishDate.value);
     wishTitle.value=drafts.get(next)?.title ?? archive.draftTitle ?? '';
     partners.restore(drafts.get(next)?.partner ?? archive.draftPartner ?? null,drafts.get(next)?.partnerForm ?? archive.draftPartnerForm ?? null);
     pendingWishId=drafts.get(next)?.requestId ?? archive.requestId ?? null;
@@ -374,7 +381,7 @@ async function renderRoute() {
   if(beachEmbedded){document.documentElement.dataset.beachView='map';beachMessage('promisejar:view',{view:'map'});}
 }
 function returnToMap() {
-  if(phase==='completing')return;
+  if(phase==='completing'||phase==='gratitude')return;
   if(beachEmbedded){rememberDraft();beachMessage('promisejar:return');return;}
   rememberDraft();location.assign('/beach/');
 }
@@ -390,10 +397,7 @@ for(const island of islands) {
 window.addEventListener('wish-partner-change',()=>{ pendingWishId=null; rememberDraft(); });
 window.addEventListener('wish-partner-draft-change',()=>{ clearTimeout(draftTimer); draftTimer=setTimeout(rememberDraft,300); });
 star.addEventListener('click',openLetter);
-wish.addEventListener('input',()=>{
-  pendingWishId=null; status.textContent=''; clearTimeout(draftTimer); draftTimer=setTimeout(rememberDraft,300);
-});
-wishTitle.addEventListener('input',()=>{
+for (const field of [wish, wishTitle, wishPlace, wishDate]) field.addEventListener('input',()=>{
   pendingWishId=null; status.textContent=''; clearTimeout(draftTimer); draftTimer=setTimeout(rememberDraft,300);
 });
 peek.querySelector('.peek-close').addEventListener('click',()=>dismissPeek(true));
@@ -416,9 +420,13 @@ document.querySelector('.complete-wish').addEventListener('click',async()=>{
   if(phase!=='reading'||!recalledWishId)return;
   const id=recalledWishId,button=document.querySelector('.complete-wish'),output=document.querySelector('.completion-status');
   const signal=controller.signal;
-  setPhase('completing');button.disabled=true;output.textContent='正在珍藏这个实现的愿望……';
+  setPhase('gratitude');button.disabled=true;
   try{
-    completionRecord=await account.complete(id,signal);
+    const completed=await WishGratitude.open(id,{signal});
+    if(signal.aborted)return;
+    if(!completed){setPhase('reading');button.disabled=false;return;}
+    setPhase('completing');output.textContent='正在珍藏这个实现的愿望……';
+    completionRecord=await account.get(id,signal);
     if(signal.aborted)return;
     beachMessage('promisejar:completion-start',{id});
     memoryWrap.classList.add('closing');await pause(350,signal);

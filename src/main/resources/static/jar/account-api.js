@@ -34,12 +34,12 @@ globalThis.PromiseJarAccount = (() => {
   function normalize(record) {
     const original=record.imported ? record.originalCreatedAt : record.createdAt;
     const createdAt = original && !/(Z|[+-]\d\d:\d\d)$/.test(original) ? original+'+08:00' : original;
-    return {id:String(record.id),title:record.title,text:record.description,createdAt:createdAt||null,eraKey:record.eraKey,status:record.status,completedAt:record.completedAt||null,partner:record.partnerId == null ? null : {id:String(record.partnerId),name:record.partnerName,type:record.partnerType}};
+    return {id:String(record.id),title:record.title,text:record.description,createdAt:createdAt||null,eraKey:record.eraKey,status:record.status,completedAt:record.completedAt||null,partner:record.partnerId == null ? null : {id:String(record.partnerId),name:user && record.linkedUserId===user.id ? record.senderNickname : record.partnerName,type:record.partnerType}};
   }
   function readDraft(era) {
     try {
       const saved=JSON.parse(localStorage.getItem(draftKey(era))||'{}');
-      return {draft:typeof saved.text==='string'?saved.text:'',draftTitle:typeof saved.title==='string'?saved.title:'',requestId:typeof saved.requestId==='string'?saved.requestId:null,draftPartner:saved.partner||null,draftPartnerForm:saved.partnerForm?.version === 1 ? saved.partnerForm : null};
+      return {draft:typeof saved.text==='string'?saved.text:'',draftTitle:typeof saved.title==='string'?saved.title:'',requestId:typeof saved.requestId==='string'?saved.requestId:null,location:saved.location || '',promiseDate:saved.promiseDate || '',draftPartner:saved.partner||null,draftPartnerForm:saved.partnerForm?.version === 1 ? saved.partnerForm : null};
     } catch { return {draft:'',draftTitle:'',requestId:null}; }
   }
   async function init() {
@@ -63,15 +63,17 @@ globalThis.PromiseJarAccount = (() => {
   async function get(id,signal) {
     return normalize(await request('/api/promises/'+encodeURIComponent(id),{signal}));
   }
-  async function save(era,title,text,requestId,signal,source,partnerId=null) {
+  async function save(era,title,text,requestId,signal,source,partnerId=null,plans={}) {
     requireEra(era);
     const payload={eraKey:era,title,description:text,clientRequestId:requestId};
+    if(plans.location) payload.location=plans.location;
+    if(plans.promiseDate) payload.promiseDate=plans.promiseDate;
     if(partnerId !== null) payload.partnerId=Number(partnerId);
     if(source) { payload.imported=true; payload.originalCreatedAt=source.createdAt||null; }
     return normalize(await request('/api/promises',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal}));
   }
-  function writeDraft(era,{text,title,requestId,partner,partnerForm}) {
-    localStorage.setItem(draftKey(era),JSON.stringify({text,title,requestId,partner,partnerForm}));
+  function writeDraft(era,{text,title,requestId,partner,partnerForm,location,promiseDate}) {
+    localStorage.setItem(draftKey(era),JSON.stringify({text,title,requestId,partner,partnerForm,location,promiseDate}));
   }
   function clearDraft(era) {
     try { localStorage.removeItem(draftKey(era)); } catch { /* The server record remains authoritative. */ }

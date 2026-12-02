@@ -1,0 +1,41 @@
+/* A lit roll travels along each edge of the original paper as it opens. */
+.paper-unfold {
+  position: fixed; inset: 0; overflow: hidden; z-index: 11; pointer-events: none;
+  --unroll: 850ms cubic-bezier(.31,.05,.16,1) both;
+}
+.near-view > .paper-unfold { z-index: 1; }
+.paper-unfold-sheet { position: absolute; inset: 0; animation: paper-lift var(--unroll); }
+.paper-unfold-face {
+  position: absolute; inset: 0;
+  background: #e1c38e url("/jar/assets/letter-parchment.webp") center 48% / 113% 154% no-repeat;
+  animation: paper-spread var(--unroll);
+}
+.paper-unfold-roll {
+  position: absolute; left: -2%; right: -2%; top: 50%; height: clamp(12px, 2.8vh, 30px);
+  border-radius: 40% / 12%; box-shadow: 0 3px 8px #4d351e65;
+  background: linear-gradient(to bottom, #93673699, #f8e4b888 30%, #efd6a488 48%, #886038b8),
+              #dabe8d url("/jar/assets/letter-parchment.webp") center 38% / 110% 1800%;
+  animation: paper-roll-top var(--unroll);
+}
+.paper-unfold-roll.lower { animation-name: paper-roll-bottom; box-shadow: 0 -3px 8px #69431e55; }
+@keyframes paper-lift {
+  from { transform: translate(var(--paper-x,0px),var(--paper-y,0px)) rotate(-8deg) scale(.12); opacity: .25; }
+  18% { opacity: 1; }
+  60% { transform: translate(0,0) rotate(-1deg) scale(.97); }
+  to { transform: none; opacity: 1; }
+}
+@keyframes paper-spread {
+  from { clip-path: inset(49.5% 0 round 3px); }
+  to { clip-path: inset(0); }
+}
+@keyframes paper-roll-top {
+  from { top: 50%; transform: translateY(-75%); }
+  to { top: 0%; transform: translateY(-100%); }
+}
+@keyframes paper-roll-bottom {
+  from { top: 50%; transform: translateY(-25%); }
+  to { top: 100%; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper-unfold { display: none; }
+}

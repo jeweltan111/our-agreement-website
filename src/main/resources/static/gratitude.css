@@ -1,0 +1,55 @@
+.account-picker { margin: .75rem 0; color: #405b49; }
+.account-picker[hidden], .gratitude-paper [hidden] { display: none !important; }
+.account-picker label { display: grid; gap: .35rem; }
+.account-picker input, .account-picker button { font: inherit; color: inherit; }
+.account-picker input { width: 100%; box-sizing: border-box; padding: .55rem .7rem; background: #fff9e977; border: 1px solid #aa966b; border-radius: 3px; }
+.account-matches { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.account-matches button { cursor: pointer; background: #fff5d9; padding: .45rem .65rem; border: 1px solid #bda87f; border-radius: 3px; }
+dialog.gratitude-paper {
+  box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(92vw, 37rem);
+  --roll-top: clamp(28px, 6vw, 46px);
+  --roll-bottom: clamp(38px, 8vw, 62px);
+  --paper-side: clamp(20px, 5.2vw, 39px);
+  height: fit-content; max-height: none; padding: 0; overflow: visible;
+  color: #364b3c; text-align: left; font: 16px/1.65 "Songti SC",SimSun,Georgia,serif;
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; isolation: isolate;
+}
+/* The source already has an alpha cutout. Keep its rolled ends and torn edges
+   at paper scale while letting the writing area grow with the letter. */
+.gratitude-paper::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  border-style: solid; border-color: transparent;
+  border-width: var(--roll-top) calc(var(--roll-bottom) * 2.44) var(--roll-bottom) var(--paper-side);
+  border-image: url("/jar/assets/letter-parchment.webp") 155 470 193 106 fill / 1 / 0 stretch;
+  filter: drop-shadow(0 9px 13px #10281f58);
+}
+.gratitude-scroll {
+  box-sizing: border-box; max-height: min(66dvh, calc(90dvh - var(--roll-top) - var(--roll-bottom)));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #917552 transparent;
+  margin: var(--roll-top) var(--paper-side) var(--roll-bottom);
+  padding: .5rem clamp(.4rem, 2vw, 1.1rem) .85rem;
+}
+dialog.gratitude-paper[open] { display: block; }
+body:has(.gratitude-paper[open]) :is(.memory-wrap, #sky-note) { visibility: hidden; }
+body:has(.gratitude-paper[open]) #sky-note::backdrop { background: transparent; backdrop-filter: none; }
+dialog.gratitude-paper::backdrop { background: #1a322cb8; }
+.gratitude-paper header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; border-bottom: 1px solid #a7986e; padding-bottom: .8rem; }
+dialog.gratitude-paper h2 { margin: .3rem 0; color: #284c43; font: 500 clamp(1.45rem,4vw,2rem)/1.35 "Songti SC",SimSun,Georgia,serif; }
+.gratitude-paper form { display: grid; gap: .6rem; }
+.gratitude-paper label, .gratitude-paper textarea { display: block; width: 100%; }
+.gratitude-paper textarea { box-sizing: border-box; resize: vertical; margin: .3rem 0; padding: .5rem; color: #344a40; font: inherit;
+  background: repeating-linear-gradient(transparent 0 1.64em,#ad99724d 1.64em 1.7em); border: 1px solid #a8946b77; border-radius: 3px; }
+.gratitude-paper button { width: auto; padding: .45rem .85rem; color: #344f41; background: #fff7e28c; border: 1px solid #a8956e; border-radius: 3px; font: inherit; cursor: pointer; }
+.gratitude-paper button:disabled { opacity: .6; cursor: wait; }
+.gratitude-paper button[value="sign"] { color: #fff4d8; background: #31594b; border-color: #31594b; }
+.thanks-actions, .thanks-gallery, .thanks-own-photos { display: flex; flex-wrap: wrap; gap: .6rem; }
+.thanks-entries section { padding: .65rem 0; border-bottom: 1px dashed #a7956e; }
+.thanks-entries h3 { margin: 0; font-size: 1rem; }
+.thanks-entries p { white-space: pre-wrap; overflow-wrap: anywhere; margin: .3rem 0; }
+.thanks-gallery img, .thanks-own-photos img { display: block; max-width: 100%; width: auto; height: 7rem; object-fit: contain; background: #fff9ea; border: 4px solid #fff9ea; }
+.thanks-own-photos div { display: grid; justify-items: start; }
+.thanks-upload input { display: block; max-width: 100%; margin-top: .35rem; }
+.thanks-entries:not(:empty), .thanks-actions { margin: .75rem 0; }
+.gratitude-paper small, .thanks-status { font-size: .88rem; overflow-wrap: anywhere; }
+.gratitude-paper .thanks-status { margin: .9rem 0 0; }
+.gratitude-paper .thanks-status:empty { margin: 0; }

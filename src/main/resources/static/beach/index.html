@@ -5,6 +5,9 @@
   <title>Promise Jar · 星海与约定</title>
   <link rel="stylesheet" href="/jar/jar-animation.css">
   <link rel="stylesheet" href="beach.css">
+  <link rel="stylesheet" href="paper-unfold.css">
+  <link rel="preload" as="image" href="/jar/assets/letter-parchment.webp">
+<link rel="stylesheet" href="/gratitude.css">
 </head>
 <body>
   <main class="shore" aria-label="星空下的愿望海滩">
@@ -12,7 +15,12 @@
     <div class="ambient-stars" aria-hidden="true"></div>
     <header class="shore-header">
       <div><a class="shore-brand" href="/?intro=1">Promise Jar.</a><p class="shore-owner">正在打开你的海滩……</p></div>
-      <nav aria-label="海滩导航"><a class="open-chart-link" href="/beach/?view=chart">岁月航图</a><a href="/?manage=1">珍藏册</a><button class="shore-logout" type="button">退出登录</button></nav>
+      <nav aria-label="海滩导航">
+        <a class="open-chart-link" href="/beach/?view=chart">岁月航图</a>
+        <a data-unfold-paper href="/?manage=1">珍藏册</a>
+        <a data-unfold-paper href="/?manage=partners">愿望对象</a>
+        <button class="shore-logout" type="button">退出登录</button>
+      </nav>
     </header>
     <h1 class="shore-poem">让认真许过的愿望，<br>成为夜空里的一颗星。</h1>
     <div class="night-stars" aria-label="已经实现的愿望星空"></div>
@@ -47,7 +55,8 @@
   <dialog id="sky-note" aria-labelledby="sky-note-title"><article tabindex="-1">
     <p class="sky-note-kicker">✦ 已经实现的愿望</p><h2 id="sky-note-title"></h2>
     <p class="sky-note-era"></p><p class="sky-note-time"></p><p class="sky-note-partner" hidden></p><div class="sky-note-text"></div>
+    <button type="button" class="open-sky-thanks">回顾感谢信与照片</button>
     <button class="close-sky-note" type="button">回到星空</button>
   </article></dialog>
-  <script src="/jar/wish-store.js"></script><script src="/jar/account-api.js"></script><script src="beach-water.js"></script><script src="beach.js"></script>
+  <script src="/jar/wish-store.js"></script><script src="/jar/account-api.js"></script><script src="beach-water.js"></script><script src="/gratitude.js"></script><script src="paper-unfold.js"></script><script src="beach.js"></script>
 </body></html>
