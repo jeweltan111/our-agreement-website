@@ -1420,6 +1420,7 @@ function managementScreen() {
     const manage = new URLSearchParams(location.search).get('manage');
     if (manage === '1') return 'screen-list';
     if (manage === 'partners') return 'screen-partners';
+    if (manage === 'creators') return 'screen-creators';
     return null;
 }
 

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script>if (['1','partners'].includes(new URLSearchParams(location.search).get('manage'))) document.documentElement.classList.add('opening-archive');</script>
+    <script>if (['1','partners','creators'].includes(new URLSearchParams(location.search).get('manage'))) document.documentElement.classList.add('opening-archive');</script>
     <title>Promise Jar · 约定罐</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="tide/tide.css">
@@ -179,6 +179,30 @@
 
 
     <!-- ========================= -->
+    <!-- 创作者介绍 -->
+    <section id="screen-creators" class="screen keepsake-screen shore-page" aria-labelledby="creators-title">
+        <div class="keepsake-masthead"><span>Promise Jar</span><a class="shore-back" href="/beach/">返回海滩</a></div>
+        <header class="album-heading"><h1 id="creators-title">创作者介绍</h1></header>
+        <div class="creators-bios">
+            <article aria-labelledby="creator-one-name">
+                <img class="creators-portrait" src="/creator-mushroom.jpg" width="751" height="750" loading="lazy" alt="蘑菇大王的头像：一只白底狸花猫">
+                <div>
+                    <p class="creator-number">创作者 1 号</p>
+                    <h2 id="creator-one-name">蘑菇大王</h2>
+                    <p>致力于建造自己的蘑菇王国，愿代码与我所热爱的一切共舞</p>
+                </div>
+            </article>
+            <article aria-labelledby="creator-two-name">
+                <img class="creators-portrait" src="/creators-portrait.jpg" width="958" height="897" loading="lazy" alt="溏心蛋哒咩的头像：浅黄色背景上的白发卡通人物">
+                <div>
+                    <p class="creator-number">创作者 2 号</p>
+                    <h2 id="creator-two-name">溏心蛋哒咩</h2>
+                    <p>脑子里经常有稀奇古怪的点子等待实现，ADHD著名十分钟热度选手，致力于艺术与代码共创未来</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
     <!-- 珍藏册 -->
     <!-- ========================= -->
     <section id="screen-list" class="screen keepsake-screen shore-page" aria-labelledby="ledger-title">

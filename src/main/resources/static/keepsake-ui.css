@@ -436,7 +436,28 @@ body:has(.shore-page.active) {
 .shore-page .directory-actions { display: grid; gap: 6px; }
 .shore-page .partner-card-actions { flex-wrap: wrap; align-items: center; }
 .shore-page .album-author { font-size: .94rem; }
+.creators-bios { margin: 28px 0 20px; }
+.creators-bios article {
+  display: grid;
+  grid-template-columns: clamp(108px, 14vw, 150px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 4vw, 44px);
+}
+.creators-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 6px 6px 12px;
+  background: #f4e4c4;
+  box-shadow: 1px 4px 9px #56412435;
+  transform: rotate(-2deg);
+}
+.creators-bios article + article { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--paper-line); }
+.creators-bios .creator-number { font-size: .85rem; letter-spacing: .09em; color: var(--paper-muted); }
+.creators-bios h2 { margin: 2px 0 6px; font-size: 1.55rem; font-weight: 400; }
+.creators-bios p { margin: 0; line-height: 1.85; }
 @media (max-width: 640px) {
+  .creators-bios article { grid-template-columns: clamp(72px, 18vw, 106px) minmax(0, 1fr); gap: 16px; }
   .shore-page { width: calc(100% - 14px); margin: 10px auto; padding: 34px 23px 80px; }
   .shore-page::after { border-width: 20px 40px 22px 12px; }
   .shore-page .album-heading { gap: 8px; }
